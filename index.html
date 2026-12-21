@@ -177,7 +177,7 @@
   <div id="urgent-alert-ribbon" class="text-white text-xs px-4 py-2 flex items-center justify-between gap-3" style="background-color: var(--alert-critical);">
     <div class="flex items-center gap-2 min-w-0">
       <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-white/20 shrink-0">Priority Advisory</span>
-      <span class="truncate font-medium">2026 Nationwide Dry-Season Preparedness &amp; Watershed Protection Protocol is now active across all 18 regional commands.</span>
+      <span class="truncate font-medium">2026 Nationwide Dry-Season Preparedness &amp; Watershed Protection Protocol is now active across all <span id="alert-region-count">18</span> <span id="alert-region-label">regional commands</span>.</span>
     </div>
     <div class="flex items-center gap-3 shrink-0">
       <button type="button" onclick="navigateTo('issuance')" class="underline font-semibold hover:text-white/80 whitespace-nowrap">View Advisory</button>
@@ -273,7 +273,7 @@
           <h3 class="font-display text-white font-bold text-lg leading-tight">Climate Change Task Force (CCTF) Philippines</h3>
         </div>
         <p class="text-xs sm:text-sm text-white/80 leading-relaxed">
-          Official public transparency portal integrating national briefings, 18 regional commands, 15 special commands, governance charters, and policy issuances.
+          Official public transparency portal integrating national briefings, <span id="footer-region-count">18</span> <span id="footer-region-label">regional commands</span>, <span id="footer-special-count">15</span> <span id="footer-special-label">special commands</span>, governance charters, and policy issuances.
         </p>
       </div>
       <div>
@@ -344,52 +344,57 @@
       alert: '#8C510A'
     };
 
-    // Waypoint coordinates computed along the home curved horizon path:
-    // M -20 265 Q 550 110 1120 265
-    const DOMAIN_WAYPOINTS = [
-      {
-        id: 'national-news',
-        title: 'National News',
-        color: THEME_COLORS.national,
-        summary: 'Official national bulletins, Task Force briefings, and multi-agency environmental updates.',
-        cx: 162, cy: 223
-      },
-      {
-        id: 'regional',
-        title: 'Regional Activities',
-        color: THEME_COLORS.regional,
-        summary: 'Field operations and community mobilization across all 18 regional commands nationwide.',
-        cx: 322, cy: 200
-      },
-      {
-        id: 'special-commands',
-        title: 'Special Command Activities',
-        color: THEME_COLORS.special,
-        summary: 'Sector-specific initiatives led by the 15 specialized Task Force commands.',
-        cx: 482, cy: 189
-      },
-      {
-        id: 'org-structure',
-        title: 'Organizational Structure',
-        color: THEME_COLORS.org,
-        summary: 'Executive command hierarchy, reporting lines, and officer directories.',
-        cx: 630, cy: 189
-      },
-      {
-        id: 'issuance',
-        title: 'Issuance and Guidance',
-        color: THEME_COLORS.issuance,
-        summary: 'Searchable repository of memoranda, advisories, directives, and policy circulars.',
-        cx: 789, cy: 201
-      },
-      {
-        id: 'feedback',
-        title: 'Feedback',
-        color: THEME_COLORS.feedback,
-        summary: 'Direct public inquiry, field report submission, and citizen engagement channel.',
-        cx: 938, cy: 223
-      }
-    ];
+    const REGION_GROUPS = ['Luzon', 'Visayas', 'Mindanao'];
+
+    // Dynamic waypoint descriptions referencing live region & special command counts
+    function getDomainWaypoints() {
+      const rCount = state.regions.length;
+      const scCount = state.specialCommands.length;
+      return [
+        {
+          id: 'national-news',
+          title: 'National News',
+          color: THEME_COLORS.national,
+          summary: 'Official national bulletins, Task Force briefings, and multi-agency environmental updates.',
+          cx: 162, cy: 223
+        },
+        {
+          id: 'regional',
+          title: 'Regional Activities',
+          color: THEME_COLORS.regional,
+          summary: `Field operations and community mobilization across all ${rCount} regional ${rCount === 1 ? 'command' : 'commands'} nationwide.`,
+          cx: 322, cy: 200
+        },
+        {
+          id: 'special-commands',
+          title: 'Special Command Activities',
+          color: THEME_COLORS.special,
+          summary: `Sector-specific initiatives led by the ${scCount} specialized Task Force ${scCount === 1 ? 'command' : 'commands'}.`,
+          cx: 482, cy: 189
+        },
+        {
+          id: 'org-structure',
+          title: 'Organizational Structure',
+          color: THEME_COLORS.org,
+          summary: 'Executive command hierarchy, reporting lines, and officer directories.',
+          cx: 630, cy: 189
+        },
+        {
+          id: 'issuance',
+          title: 'Issuance and Guidance',
+          color: THEME_COLORS.issuance,
+          summary: 'Searchable repository of memoranda, advisories, directives, and policy circulars.',
+          cx: 789, cy: 201
+        },
+        {
+          id: 'feedback',
+          title: 'Feedback',
+          color: THEME_COLORS.feedback,
+          summary: 'Direct public inquiry, field report submission, and citizen engagement channel.',
+          cx: 938, cy: 223
+        }
+      ];
+    }
 
     // Official 6-tier organizational hierarchy specification
     const ORG_TIERS = [
@@ -423,7 +428,7 @@
         label: 'Regional Directors',
         shortLabel: 'Tier 4 • Regional',
         color: THEME_COLORS.regional,
-        description: 'Directors leading the 18 administrative regional commands nationwide.'
+        description: 'Directors leading the administrative regional commands nationwide.'
       },
       {
         rank: 5,
@@ -431,7 +436,7 @@
         label: 'Special Command Commanders',
         shortLabel: 'Tier 5 • Special Cmd',
         color: THEME_COLORS.special,
-        description: 'Commanders overseeing the 15 specialized functional Task Force commands.'
+        description: 'Commanders overseeing the specialized functional Task Force commands.'
       },
       {
         rank: 6,
@@ -442,6 +447,18 @@
         description: 'Operational centers, institutional hubs, and specialized Task Force units.'
       }
     ];
+
+    function getTierDisplayDescription(tier) {
+      if (tier.key === 'regional_directors') {
+        const count = state.regions.length;
+        return `Directors leading the ${count} administrative regional ${count === 1 ? 'command' : 'commands'} nationwide.`;
+      }
+      if (tier.key === 'special_command_commanders') {
+        const count = state.specialCommands.length;
+        return `Commanders overseeing the ${count} specialized functional Task Force ${count === 1 ? 'command' : 'commands'}.`;
+      }
+      return tier.description;
+    }
 
     function normalizeOrgLevel(level, nodeId = '', role = '') {
       const raw = String(level || '').toLowerCase().trim();
@@ -556,44 +573,91 @@
       return getTierRank(parentNode.level) < childRank;
     }
 
+    // Reconciles regions/special commands and their linked Org Chart nodes upon load
+    function syncProfilesAndOrgNodes(data) {
+      data.regions = data.regions
+        .filter(r => r && typeof r === 'object' && r.id)
+        .map(r => {
+          const clean = {
+            id: String(r.id),
+            code: String(r.code || r.id).trim(),
+            name: String(r.name || r.code || r.id).trim(),
+            group: REGION_GROUPS.includes(r.group) ? r.group : 'Luzon',
+            director: String(r.director || '').trim(),
+            description: String(r.description || '').trim(),
+            fbUrl: safeExternalUrl(r.fbUrl),
+            photoUrl: typeof r.photoUrl === 'string' ? r.photoUrl : ''
+          };
+          const node = data.orgNodes.find(n => n.refType === 'regional' && n.refId === clean.id);
+          if (node) {
+            if (!clean.photoUrl && node.photoUrl) clean.photoUrl = node.photoUrl;
+            else if (clean.photoUrl && !node.photoUrl) node.photoUrl = clean.photoUrl;
+            if (!clean.director && node.name) clean.director = node.name;
+            else if (clean.director && node.name !== clean.director) node.name = clean.director;
+          }
+          return clean;
+        });
+
+      data.specialCommands = data.specialCommands
+        .filter(sc => sc && typeof sc === 'object' && sc.id)
+        .map(sc => {
+          const clean = {
+            id: String(sc.id),
+            name: String(sc.name || sc.id).trim(),
+            commander: String(sc.commander || '').trim(),
+            mandate: String(sc.mandate || '').trim(),
+            fbUrl: safeExternalUrl(sc.fbUrl),
+            photoUrl: typeof sc.photoUrl === 'string' ? sc.photoUrl : ''
+          };
+          const node = data.orgNodes.find(n => n.refType === 'special' && n.refId === clean.id);
+          if (node) {
+            if (!clean.photoUrl && node.photoUrl) clean.photoUrl = node.photoUrl;
+            else if (clean.photoUrl && !node.photoUrl) node.photoUrl = clean.photoUrl;
+            if (!clean.commander && node.name) clean.commander = node.name;
+            else if (clean.commander && node.name !== clean.commander) node.name = clean.commander;
+          }
+          return clean;
+        });
+    }
+
     function buildDefaultState() {
       const regions = [
-        { id: 'CAR', code: 'CAR', name: 'Cordillera Administrative Region', group: 'Luzon', director: 'RD DR MIGUEL MOLDERO', description: 'Highland watershed protection, forest conservation, and community resilience operations across the Cordillera.', fbUrl: 'https://www.facebook.com/' },
-        { id: 'NCR', code: 'NCR', name: 'National Capital Region', group: 'Luzon', director: 'RD MAGEN CHUA CANTOR', description: 'Urban climate adaptation, air quality initiatives, and metropolitan disaster preparedness coordination.', fbUrl: 'https://www.facebook.com/' },
-        { id: 'R1', code: 'Region 1', name: 'Ilocos Region', group: 'Luzon', director: 'RD RET COL EDGAR REYNANTE', description: 'Coastal resilience, agricultural adaptation, and regional volunteer mobilization in Northwestern Luzon.', fbUrl: 'https://www.facebook.com/' },
-        { id: 'R2', code: 'Region 2', name: 'Cagayan Valley', group: 'Luzon', director: 'GEN MIGUEL T PUYAO JR', description: 'River basin monitoring, flood mitigation preparedness, and agro-ecological sustainability programs.', fbUrl: 'https://www.facebook.com/' },
-        { id: 'R3', code: 'Region 3', name: 'Central Luzon', group: 'Luzon', director: 'DR CRIZ GARRIDO', description: 'Integrated water resource stewardship, clean energy advocacy, and municipal climate action support.', fbUrl: 'https://www.facebook.com/' },
-        { id: 'R4A', code: 'Region 4A', name: 'CALABARZON', group: 'Luzon', director: 'RET COL CEASAR VILLAREIZ', description: 'Industrial safety compliance, lake basin rehabilitation, and multi-sector climate education.', fbUrl: 'https://www.facebook.com/' },
-        { id: 'R4B', code: 'Region 4B', name: 'MIMAROPA', group: 'Luzon', director: 'COSME BONG MAGRAMO', description: 'Island ecosystem protection, marine biodiversity conservation, and coastal livelihood resilience.', fbUrl: 'https://www.facebook.com/' },
-        { id: 'R5', code: 'Region 5', name: 'Bicol Region', group: 'Luzon', director: 'RET CMDR GIOVANNI BERGANTIN', description: 'Disaster risk reduction, volcanic and typhoon resilience coordination, and reforestation drives.', fbUrl: 'https://www.facebook.com/' },
-        { id: 'R6', code: 'Region 6', name: 'Western Visayas', group: 'Visayas', director: 'LT COL AGUSTIN ARCENA', description: 'Coastal restoration, agricultural resilience, and province-wide environmental enforcement support.', fbUrl: 'https://www.facebook.com/' },
-        { id: 'NIR', code: 'NIR', name: 'Negros Island Region', group: 'Visayas', director: 'RD JUJIN VIDAL', description: 'Bioregional conservation, sustainable land use advocacy, and renewable energy transition partnerships.', fbUrl: 'https://www.facebook.com/' },
-        { id: 'R7', code: 'Region 7', name: 'Central Visayas', group: 'Visayas', director: 'DR GAMALIEL C ERMAC', description: 'Urban sustainability, coral reef conservation initiatives, and local government climate planning.', fbUrl: 'https://www.facebook.com/' },
-        { id: 'R8', code: 'Region 8', name: 'Eastern Visayas', group: 'Visayas', director: 'DR SORNA C.RICHARDSON', description: 'Post-disaster build-back-better advocacy, mangrove protection, and community climate literacy.', fbUrl: 'https://www.facebook.com/' },
-        { id: 'R9', code: 'Region 9', name: 'Zamboanga Peninsula', group: 'Mindanao', director: 'RET CAPT ROBELINE REYES CARPIO', description: 'Peninsular coastal defense, fisheries sustainability, and youth-led environmental campaigns.', fbUrl: 'https://www.facebook.com/' },
-        { id: 'R10', code: 'Region 10', name: 'Northern Mindanao', group: 'Mindanao', director: 'ENGR WEL TAN COMANDA', description: 'Watershed rehabilitation, green infrastructure advocacy, and upland biodiversity protection.', fbUrl: 'https://www.facebook.com/' },
-        { id: 'R11', code: 'Region 11', name: 'Davao Region', group: 'Mindanao', director: 'RICHARD DALION ROMERO', description: 'Climate-smart agriculture, solid waste management partnerships, and regional response readiness.', fbUrl: 'https://www.facebook.com/' },
-        { id: 'R12', code: 'Region 12', name: 'SOCCSKSARGEN', group: 'Mindanao', director: 'ENGR ARIEL LABASANO', description: 'Agricultural watershed conservation, eco-tourism integration, and local resilience councils.', fbUrl: 'https://www.facebook.com/' },
-        { id: 'R13', code: 'Region 13', name: 'Caraga', group: 'Mindanao', director: 'RET COL MIRANILO MIRANDA', description: 'Responsible resource stewardship, forest corridor protection, and wetland conservation.', fbUrl: 'https://www.facebook.com/' },
-        { id: 'BARMM', code: 'BARMM', name: 'Bangsamoro Autonomous Region in Muslim Mindanao', group: 'Mindanao', director: 'RD DR ARNOLD FERNANDEZ', description: 'Community-anchored environmental governance, marshland protection, and peace-linked resilience initiatives.', fbUrl: 'https://www.facebook.com/' }
+        { id: 'CAR', code: 'CAR', name: 'Cordillera Administrative Region', group: 'Luzon', director: 'RD DR MIGUEL MOLDERO', description: 'Highland watershed protection, forest conservation, and community resilience operations across the Cordillera.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
+        { id: 'NCR', code: 'NCR', name: 'National Capital Region', group: 'Luzon', director: 'RD MAGEN CHUA CANTOR', description: 'Urban climate adaptation, air quality initiatives, and metropolitan disaster preparedness coordination.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
+        { id: 'R1', code: 'Region 1', name: 'Ilocos Region', group: 'Luzon', director: 'RD RET COL EDGAR REYNANTE', description: 'Coastal resilience, agricultural adaptation, and regional volunteer mobilization in Northwestern Luzon.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
+        { id: 'R2', code: 'Region 2', name: 'Cagayan Valley', group: 'Luzon', director: 'GEN MIGUEL T PUYAO JR', description: 'River basin monitoring, flood mitigation preparedness, and agro-ecological sustainability programs.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
+        { id: 'R3', code: 'Region 3', name: 'Central Luzon', group: 'Luzon', director: 'DR CRIZ GARRIDO', description: 'Integrated water resource stewardship, clean energy advocacy, and municipal climate action support.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
+        { id: 'R4A', code: 'Region 4A', name: 'CALABARZON', group: 'Luzon', director: 'RET COL CEASAR VILLAREIZ', description: 'Industrial safety compliance, lake basin rehabilitation, and multi-sector climate education.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
+        { id: 'R4B', code: 'Region 4B', name: 'MIMAROPA', group: 'Luzon', director: 'COSME BONG MAGRAMO', description: 'Island ecosystem protection, marine biodiversity conservation, and coastal livelihood resilience.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
+        { id: 'R5', code: 'Region 5', name: 'Bicol Region', group: 'Luzon', director: 'RET CMDR GIOVANNI BERGANTIN', description: 'Disaster risk reduction, volcanic and typhoon resilience coordination, and reforestation drives.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
+        { id: 'R6', code: 'Region 6', name: 'Western Visayas', group: 'Visayas', director: 'LT COL AGUSTIN ARCENA', description: 'Coastal restoration, agricultural resilience, and province-wide environmental enforcement support.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
+        { id: 'NIR', code: 'NIR', name: 'Negros Island Region', group: 'Visayas', director: 'RD JUJIN VIDAL', description: 'Bioregional conservation, sustainable land use advocacy, and renewable energy transition partnerships.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
+        { id: 'R7', code: 'Region 7', name: 'Central Visayas', group: 'Visayas', director: 'DR GAMALIEL C ERMAC', description: 'Urban sustainability, coral reef conservation initiatives, and local government climate planning.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
+        { id: 'R8', code: 'Region 8', name: 'Eastern Visayas', group: 'Visayas', director: 'DR SORNA C.RICHARDSON', description: 'Post-disaster build-back-better advocacy, mangrove protection, and community climate literacy.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
+        { id: 'R9', code: 'Region 9', name: 'Zamboanga Peninsula', group: 'Mindanao', director: 'RET CAPT ROBELINE REYES CARPIO', description: 'Peninsular coastal defense, fisheries sustainability, and youth-led environmental campaigns.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
+        { id: 'R10', code: 'Region 10', name: 'Northern Mindanao', group: 'Mindanao', director: 'ENGR WEL TAN COMANDA', description: 'Watershed rehabilitation, green infrastructure advocacy, and upland biodiversity protection.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
+        { id: 'R11', code: 'Region 11', name: 'Davao Region', group: 'Mindanao', director: 'RICHARD DALION ROMERO', description: 'Climate-smart agriculture, solid waste management partnerships, and regional response readiness.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
+        { id: 'R12', code: 'Region 12', name: 'SOCCSKSARGEN', group: 'Mindanao', director: 'ENGR ARIEL LABASANO', description: 'Agricultural watershed conservation, eco-tourism integration, and local resilience councils.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
+        { id: 'R13', code: 'Region 13', name: 'Caraga', group: 'Mindanao', director: 'RET COL MIRANILO MIRANDA', description: 'Responsible resource stewardship, forest corridor protection, and wetland conservation.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
+        { id: 'BARMM', code: 'BARMM', name: 'Bangsamoro Autonomous Region in Muslim Mindanao', group: 'Mindanao', director: 'RD DR ARNOLD FERNANDEZ', description: 'Community-anchored environmental governance, marshland protection, and peace-linked resilience initiatives.', fbUrl: 'https://www.facebook.com/', photoUrl: '' }
       ];
 
       const specialCommands = [
-        { id: 'SC1', name: 'AQUATIC', commander: 'DR. MANUEL BUHISAN', mandate: 'Protection of marine, coastal, and freshwater ecosystems across the archipelago.', fbUrl: 'https://www.facebook.com/' },
-        { id: 'SC2', name: 'CHAPLAINCY', commander: 'DR. BONIFACIO FRANE', mandate: 'Spiritual guidance, ethical stewardship advocacy, and community morale support during operations.', fbUrl: 'https://www.facebook.com/' },
-        { id: 'SC3', name: 'DISASTER RESPONSE & CLIMATE RESILIENCE', commander: 'GALMA ARCILLA', mandate: 'Rapid climate-related emergency coordination, preparedness drills, and community resilience building.', fbUrl: 'https://www.facebook.com/' },
-        { id: 'SC4', name: 'ENVIRONMENTAL PROTECTION & ENFORCEMENT', commander: 'CLEF GONADAN', mandate: 'Monitoring, reporting, and coordination on environmental protection standards and compliance.', fbUrl: 'https://www.facebook.com/' },
-        { id: 'SC5', name: 'INDUSTRIAL ENVIRONMENTAL SAFETY & POLLUTION CONTROL', commander: 'COL. JERITO ADIGUE', mandate: 'Industrial emissions awareness, pollution prevention, and workplace environmental safety.', fbUrl: 'https://www.facebook.com/' },
-        { id: 'SC6', name: 'GREEN ADAPTATION FOR ROAD SAFETY & SUSTAINABILITY', commander: 'ROY DADEZ', mandate: 'Sustainable transport advocacy, roadside greening, and climate-resilient mobility awareness.', fbUrl: 'https://www.facebook.com/' },
-        { id: 'SC7', name: 'INTERNATIONAL MEDIA AFFAIRS', commander: 'DR. LUCILA SANCHEZ DE LA CRUZ', mandate: 'Global communications, public diplomacy, and verified climate action storytelling.', fbUrl: 'https://www.facebook.com/' },
-        { id: 'SC8', name: 'LAND MANAGEMENT', commander: 'ENGR. ANGEL T. PORMALEJO', mandate: 'Responsible land-use advocacy, erosion mitigation, and spatial sustainability planning.', fbUrl: 'https://www.facebook.com/' },
-        { id: 'SC9', name: 'REFORESTATION & BIODIVERSITY', commander: 'MODESTO BUENDIA', mandate: 'Native tree-growing campaigns, habitat corridors, and biodiversity conservation.', fbUrl: 'https://www.facebook.com/' },
-        { id: 'SC10', name: 'SCIENCE & TECHNOLOGY FOR ENVIRONMENT', commander: 'DR. RICHARD NIXON GOMEZ', mandate: 'Applied environmental research, data-driven solutions, and green innovation transfer.', fbUrl: 'https://www.facebook.com/' },
-        { id: 'SC11', name: 'SOCIAL SERVICES & COOPERATIVE', commander: 'RUTH RANCES', mandate: 'Livelihood support, cooperative strengthening, and vulnerable sector climate assistance.', fbUrl: 'https://www.facebook.com/' },
-        { id: 'SC12', name: 'STATE COUNCILORS', commander: 'BISHOP ROMMEL MARAYA', mandate: 'Advisory council guidance, inter-faith collaboration, and policy alignment support.', fbUrl: 'https://www.facebook.com/' },
-        { id: 'SC13', name: 'YOUTH', commander: 'DR. REY MAMUAD', mandate: 'Youth climate leadership development, campus chapters, and civic action mobilization.', fbUrl: 'https://www.facebook.com/' },
-        { id: 'SC14', name: 'ECO TOURISM', commander: 'ENGR. RACHEL AURELIO', mandate: 'Low-impact tourism standards, heritage site preservation, and community eco-enterprise.', fbUrl: 'https://www.facebook.com/' },
-        { id: 'SC15', name: 'INTERNATIONAL AFFAIRS', commander: 'DOC RICKY', mandate: 'Cross-border climate cooperation, international partnerships, and global forum representation.', fbUrl: 'https://www.facebook.com/' }
+        { id: 'SC1', name: 'AQUATIC', commander: 'DR. MANUEL BUHISAN', mandate: 'Protection of marine, coastal, and freshwater ecosystems across the archipelago.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
+        { id: 'SC2', name: 'CHAPLAINCY', commander: 'DR. BONIFACIO FRANE', mandate: 'Spiritual guidance, ethical stewardship advocacy, and community morale support during operations.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
+        { id: 'SC3', name: 'DISASTER RESPONSE & CLIMATE RESILIENCE', commander: 'GALMA ARCILLA', mandate: 'Rapid climate-related emergency coordination, preparedness drills, and community resilience building.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
+        { id: 'SC4', name: 'ENVIRONMENTAL PROTECTION & ENFORCEMENT', commander: 'CLEF GONADAN', mandate: 'Monitoring, reporting, and coordination on environmental protection standards and compliance.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
+        { id: 'SC5', name: 'INDUSTRIAL ENVIRONMENTAL SAFETY & POLLUTION CONTROL', commander: 'COL. JERITO ADIGUE', mandate: 'Industrial emissions awareness, pollution prevention, and workplace environmental safety.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
+        { id: 'SC6', name: 'GREEN ADAPTATION FOR ROAD SAFETY & SUSTAINABILITY', commander: 'ROY DADEZ', mandate: 'Sustainable transport advocacy, roadside greening, and climate-resilient mobility awareness.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
+        { id: 'SC7', name: 'INTERNATIONAL MEDIA AFFAIRS', commander: 'DR. LUCILA SANCHEZ DE LA CRUZ', mandate: 'Global communications, public diplomacy, and verified climate action storytelling.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
+        { id: 'SC8', name: 'LAND MANAGEMENT', commander: 'ENGR. ANGEL T. PORMALEJO', mandate: 'Responsible land-use advocacy, erosion mitigation, and spatial sustainability planning.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
+        { id: 'SC9', name: 'REFORESTATION & BIODIVERSITY', commander: 'MODESTO BUENDIA', mandate: 'Native tree-growing campaigns, habitat corridors, and biodiversity conservation.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
+        { id: 'SC10', name: 'SCIENCE & TECHNOLOGY FOR ENVIRONMENT', commander: 'DR. RICHARD NIXON GOMEZ', mandate: 'Applied environmental research, data-driven solutions, and green innovation transfer.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
+        { id: 'SC11', name: 'SOCIAL SERVICES & COOPERATIVE', commander: 'RUTH RANCES', mandate: 'Livelihood support, cooperative strengthening, and vulnerable sector climate assistance.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
+        { id: 'SC12', name: 'STATE COUNCILORS', commander: 'BISHOP ROMMEL MARAYA', mandate: 'Advisory council guidance, inter-faith collaboration, and policy alignment support.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
+        { id: 'SC13', name: 'YOUTH', commander: 'DR. REY MAMUAD', mandate: 'Youth climate leadership development, campus chapters, and civic action mobilization.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
+        { id: 'SC14', name: 'ECO TOURISM', commander: 'ENGR. RACHEL AURELIO', mandate: 'Low-impact tourism standards, heritage site preservation, and community eco-enterprise.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
+        { id: 'SC15', name: 'INTERNATIONAL AFFAIRS', commander: 'DOC RICKY', mandate: 'Cross-border climate cooperation, international partnerships, and global forum representation.', fbUrl: 'https://www.facebook.com/', photoUrl: '' }
       ];
 
       const orgNodes = [
@@ -821,10 +885,12 @@
         const parsed = JSON.parse(raw);
         if (!parsed || typeof parsed !== 'object') return defaults;
 
-        if (!Array.isArray(parsed.regions) || parsed.regions.length === 0) parsed.regions = defaults.regions;
-        if (!Array.isArray(parsed.specialCommands) || parsed.specialCommands.length === 0) parsed.specialCommands = defaults.specialCommands;
+        if (!Array.isArray(parsed.regions)) parsed.regions = defaults.regions;
+        if (!Array.isArray(parsed.specialCommands)) parsed.specialCommands = defaults.specialCommands;
         if (!Array.isArray(parsed.orgNodes) || parsed.orgNodes.length === 0) parsed.orgNodes = defaults.orgNodes;
         parsed.orgNodes = migrateOrgNodes(parsed.orgNodes);
+        syncProfilesAndOrgNodes(parsed);
+
         if (!Array.isArray(parsed.posts)) parsed.posts = defaults.posts;
         if (!Array.isArray(parsed.issuances)) parsed.issuances = defaults.issuances;
         if (!Array.isArray(parsed.governanceDocs) || parsed.governanceDocs.length === 0) parsed.governanceDocs = defaults.governanceDocs;
@@ -864,7 +930,7 @@
         return true;
       } catch (err) {
         console.warn('Unable to persist portal state.', err);
-        showToast('Storage quota reached. Use smaller images or a relative path/URL.', 'alert');
+        showToast('Storage quota reached. Use smaller images or an HTTPS image URL.', 'alert');
         return false;
       }
     }
@@ -872,13 +938,19 @@
     // Live application state and view filters
     let state = loadState();
     let currentRoute = 'home';
-    let selectedRegionId = 'NCR';
-    let selectedSpecialId = 'SC1';
+    let selectedRegionId = state.regions.some(r => r.id === 'NCR') ? 'NCR' : (state.regions[0] ? state.regions[0].id : '');
+    let selectedSpecialId = state.specialCommands.some(sc => sc.id === 'SC1') ? 'SC1' : (state.specialCommands[0] ? state.specialCommands[0].id : '');
     let orgExpanded = new Set(['EXEC-DG', 'EXEC-CMD']);
     let orgViewMode = 'tiers';
     let orgExpandedStaff = new Set();
     let adminOrgTierFilter = 'all';
     let adminOpenStaffNodes = new Set();
+    let adminCommandsSubtab = 'regions';
+    let adminRegionGroupFilter = 'all';
+    let adminCommandsSearch = '';
+    let pendingRegionPhotoDataUrl = '';
+    let pendingSpecialPhotoDataUrl = '';
+    let editProfilePhotoState = { targetType: null, targetId: null, mode: 'keep', initialPhotoUrl: '', dataUrl: '' };
     let issuanceFilterOffice = 'All';
     let issuanceSortCol = 'dateIssued';
     let issuanceSortDir = 'desc';
@@ -897,7 +969,7 @@
     let lastFeedbackReceipt = null;
 
     /*************************************************************************
-     * CORE UTILITY, SECURITY & BRANDING HELPERS
+     * CORE UTILITY, SECURITY, URL VALIDATION & BRANDING HELPERS
      *************************************************************************/
     function escapeHtml(str) {
       return String(str == null ? '' : str)
@@ -908,10 +980,100 @@
         .replace(/'/g, '&#39;');
     }
 
+    // Normalizes Facebook/web domains missing https:// and blocks unsafe or local paths
+    function normalizeAndValidateUrl(rawUrl) {
+      const val = String(rawUrl || '').trim();
+      if (!val) return { valid: true, normalized: '', error: '' };
+
+      if (/^[a-zA-Z]:[\\/]/.test(val) || /^\\\\/.test(val) || /^file:/i.test(val)) {
+        return { valid: false, normalized: '', error: 'Local file paths (C:\\... or file://) are blocked. Enter a web link such as facebook.com/yourpage.' };
+      }
+      if (/^(javascript|vbscript|data):/i.test(val)) {
+        return { valid: false, normalized: '', error: 'Unsafe link protocols (javascript:, vbscript:, data:) are not allowed.' };
+      }
+
+      let candidate = val;
+      if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(val)) {
+        if (!/^https?:\/\//i.test(val)) {
+          return { valid: false, normalized: '', error: 'Only http:// or https:// web links are allowed.' };
+        }
+      } else if (val.startsWith('//')) {
+        candidate = 'https:' + val;
+      } else {
+        candidate = 'https://' + val;
+      }
+
+      try {
+        const parsed = new URL(candidate);
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+          return { valid: false, normalized: '', error: 'Only http:// or https:// web links are allowed.' };
+        }
+        if (!parsed.hostname || !parsed.hostname.includes('.') || /^[^\s.]+\.[^\s.]+/.test(parsed.hostname) === false) {
+          return { valid: false, normalized: '', error: 'Please enter a valid web address (e.g., https://www.facebook.com/yourpage).' };
+        }
+        return { valid: true, normalized: parsed.href, error: '' };
+      } catch (err) {
+        return { valid: false, normalized: '', error: 'Please enter a valid web address (e.g., https://www.facebook.com/yourpage).' };
+      }
+    }
+
+    // Validates profile photo URLs entered in text inputs (HTTPS only; rejects local/unsafe paths)
+    function validatePhotoUrl(rawUrl) {
+      const val = String(rawUrl || '').trim();
+      if (!val) return { valid: true, normalized: '', error: '' };
+      if (/^[a-zA-Z]:[\\/]/.test(val) || /^\\\\/.test(val) || /^file:/i.test(val)) {
+        return { valid: false, normalized: '', error: 'Local file paths (C:\\... or file://) cannot load in browsers. Upload a photo or paste an HTTPS URL.' };
+      }
+      if (/^(javascript|vbscript|data):/i.test(val)) {
+        return { valid: false, normalized: '', error: 'Unsafe URL protocol blocked. Upload an image file or paste an HTTPS URL.' };
+      }
+      if (!/^https:\/\//i.test(val)) {
+        return { valid: false, normalized: '', error: 'Profile photo URL must start with https:// (or use the Upload Photo button).' };
+      }
+      try {
+        const parsed = new URL(val);
+        if (parsed.protocol !== 'https:' || !parsed.hostname || !parsed.hostname.includes('.')) {
+          return { valid: false, normalized: '', error: 'Please enter a valid HTTPS image URL.' };
+        }
+        return { valid: true, normalized: parsed.href, error: '' };
+      } catch (err) {
+        return { valid: false, normalized: '', error: 'Please enter a valid HTTPS image URL.' };
+      }
+    }
+
     function safeExternalUrl(url) {
-      const trimmed = String(url || '').trim();
-      if (/^https?:\/\//i.test(trimmed)) return trimmed;
-      return '#';
+      const res = normalizeAndValidateUrl(url);
+      return res.valid ? res.normalized : '';
+    }
+
+    function getWhoAreWeCaption() {
+      const current = state.whoAreWePhotoCaption || '';
+      if (!current || current === DEFAULT_WHO_CAPTION) {
+        const rCount = state.regions.length;
+        const scCount = state.specialCommands.length;
+        return `Coordinating national climate resilience across ${rCount} regional ${rCount === 1 ? 'command' : 'commands'} and ${scCount} specialized functional ${scCount === 1 ? 'unit' : 'units'}.`;
+      }
+      return current;
+    }
+
+    // Updates persistent alert ribbon & footer text counts dynamically
+    function updateDynamicChrome() {
+      const rCount = state.regions.length;
+      const scCount = state.specialCommands.length;
+
+      const alertCount = document.getElementById('alert-region-count');
+      const alertLabel = document.getElementById('alert-region-label');
+      if (alertCount) alertCount.textContent = String(rCount);
+      if (alertLabel) alertLabel.textContent = rCount === 1 ? 'regional command' : 'regional commands';
+
+      const footRegCount = document.getElementById('footer-region-count');
+      const footRegLabel = document.getElementById('footer-region-label');
+      const footScCount = document.getElementById('footer-special-count');
+      const footScLabel = document.getElementById('footer-special-label');
+      if (footRegCount) footRegCount.textContent = String(rCount);
+      if (footRegLabel) footRegLabel.textContent = rCount === 1 ? 'regional command' : 'regional commands';
+      if (footScCount) footScCount.textContent = String(scCount);
+      if (footScLabel) footScLabel.textContent = scCount === 1 ? 'special command' : 'special commands';
     }
 
     function getInitials(name) {
@@ -933,6 +1095,28 @@
 
     function getOrgNodeForRef(refType, refId) {
       return state.orgNodes.find(n => n.refType === refType && n.refId === refId) || null;
+    }
+
+    function getDefaultCommandParentId() {
+      if (state.orgNodes.some(n => n.id === 'EXEC-CMD')) return 'EXEC-CMD';
+      if (state.orgNodes.some(n => n.id === 'EXEC-DG')) return 'EXEC-DG';
+      const fallback = sortOrgNodesByHierarchy(state.orgNodes).find(n => getTierRank(n.level) < 4);
+      return fallback ? fallback.id : null;
+    }
+
+    function generateUniqueEntryId(prefix, seedText, existingIds) {
+      const slug = String(seedText || '')
+        .toUpperCase()
+        .replace(/[^A-Z0-9]+/g, '')
+        .slice(0, 8);
+      const base = slug ? `${prefix}-${slug}` : `${prefix}-${Date.now().toString(36).toUpperCase()}`;
+      let candidate = base;
+      let counter = 1;
+      while (existingIds.has(candidate) || state.orgNodes.some(n => n.id === `NODE-${candidate}`)) {
+        counter += 1;
+        candidate = `${base}-${counter}`;
+      }
+      return candidate;
     }
 
     function renderAvatar(name, photoUrl, sizeClass, bgColor) {
@@ -1280,9 +1464,9 @@
       const staff = Array.isArray(node.staff) ? node.staff : [];
 
       let linkedBtn = '';
-      if (node.refType === 'regional' && node.refId) {
+      if (node.refType === 'regional' && node.refId && state.regions.some(r => r.id === node.refId)) {
         linkedBtn = `<button type="button" onclick="selectedRegionId='${escapeHtml(node.refId)}'; closeModal(); navigateTo('regional');" class="px-4 py-2 rounded-lg text-xs font-bold text-white" style="background-color:${THEME_COLORS.regional}">Open Regional Profile &rarr;</button>`;
-      } else if (node.refType === 'special' && node.refId) {
+      } else if (node.refType === 'special' && node.refId && state.specialCommands.some(sc => sc.id === node.refId)) {
         linkedBtn = `<button type="button" onclick="selectedSpecialId='${escapeHtml(node.refId)}'; closeModal(); navigateTo('special-commands');" class="px-4 py-2 rounded-lg text-xs font-bold text-white" style="background-color:${THEME_COLORS.special}">Open Special Command &rarr;</button>`;
       }
       const adminStaffBtn = state.adminSession
@@ -1348,7 +1532,7 @@
 
     function openWhoAreWePhotoModal() {
       const photoUrl = state.whoAreWePhotoUrl || DEFAULT_WHO_PHOTO_URL;
-      const caption = state.whoAreWePhotoCaption || DEFAULT_WHO_CAPTION;
+      const caption = getWhoAreWeCaption();
       const bodyHtml = `
         <div class="space-y-3">
           <div class="w-full aspect-[16/10] rounded-xl overflow-hidden border border-warm-token bg-slate-100">
@@ -1450,7 +1634,7 @@
 
     function renderWhoAreWeMedia(isPreview = false) {
       const photoUrl = state.whoAreWePhotoUrl || DEFAULT_WHO_PHOTO_URL;
-      const caption = state.whoAreWePhotoCaption || DEFAULT_WHO_CAPTION;
+      const caption = getWhoAreWeCaption();
 
       return `
         <figure class="framed-card overflow-hidden shadow-md bg-white flex flex-col h-full">
@@ -1475,7 +1659,7 @@
      * HOME PAGE & INTERACTIVE CURVED HORIZON
      *************************************************************************/
     function selectWaypoint(id, shouldNavigate = false) {
-      const wp = DOMAIN_WAYPOINTS.find(w => w.id === id);
+      const wp = getDomainWaypoints().find(w => w.id === id);
       if (!wp) return;
       activeWaypointId = id;
 
@@ -1523,9 +1707,12 @@
     }
 
     function renderHomePage() {
-      const activeWp = DOMAIN_WAYPOINTS.find(w => w.id === activeWaypointId) || DOMAIN_WAYPOINTS[0];
+      const waypoints = getDomainWaypoints();
+      const activeWp = waypoints.find(w => w.id === activeWaypointId) || waypoints[0];
       const latestPosts = [...state.posts].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 3);
       const members = sortOrgNodesByHierarchy(state.orgNodes).slice(0, 12);
+      const rCount = state.regions.length;
+      const scCount = state.specialCommands.length;
 
       return `
         <!-- Hero & Interactive Panoramic Overview -->
@@ -1544,7 +1731,7 @@
                     Climate Change Task Force Philippines
                   </h1>
                   <p class="text-xs sm:text-sm text-white/85 mt-2 max-w-2xl">
-                    Explore our operational domains along the horizon below to access national news, 18 regional commands, 15 special commands, leadership structure, policy issuances, and public feedback.
+                    Explore our operational domains along the horizon below to access national news, ${rCount} regional ${rCount === 1 ? 'command' : 'commands'}, ${scCount} special ${scCount === 1 ? 'command' : 'commands'}, leadership structure, policy issuances, and public feedback.
                   </p>
                 </div>
               </div>
@@ -1655,7 +1842,7 @@
           </div>
 
           <div class="mt-3 flex flex-wrap gap-2 justify-center">
-            ${DOMAIN_WAYPOINTS.map(wp => {
+            ${waypoints.map(wp => {
               const isAct = wp.id === activeWp.id;
               return `<button type="button" data-wp="${wp.id}" onclick="selectWaypoint('${wp.id}', false)" class="waypoint-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition shadow-sm" style="background-color:${isAct ? wp.color : '#ffffff'}; color:${isAct ? '#ffffff' : '#1f2937'}; border-color:${isAct ? wp.color : '#DFC27D'};">${renderMiniIcon(wp.id, 'currentColor')}<span>${escapeHtml(wp.title)}</span></button>`;
             }).join('')}
@@ -1671,7 +1858,7 @@
               </span>
               <h2 class="font-display text-3xl sm:text-4xl font-bold text-slate-900">Who Are We?</h2>
               <div class="p-4 rounded-xl border-l-4 text-sm text-slate-800 leading-relaxed" style="border-color: var(--border-warm); background-color: rgba(223,194,125,0.14);">
-                The <strong>Climate Change Task Force (CCTF) Philippines</strong> is a unified national network advancing climate resilience, environmental stewardship, disaster preparedness, and public transparency across all 18 administrative regions and 15 specialized functional commands.
+                The <strong>Climate Change Task Force (CCTF) Philippines</strong> is a unified national network advancing climate resilience, environmental stewardship, disaster preparedness, and public transparency across all ${rCount} administrative ${rCount === 1 ? 'region' : 'regions'} and ${scCount} specialized functional ${scCount === 1 ? 'command' : 'commands'}.
               </div>
               <p class="text-slate-700 leading-relaxed text-sm sm:text-base">
                 Through coordinated leadership, community-level action, and accessible public records, the Task Force connects citizens, partner institutions, and field personnel with verified national news, regional activities, and official policy guidance.
@@ -1681,7 +1868,7 @@
                   Explore Org Structure &rarr;
                 </button>
                 <button type="button" onclick="navigateTo('regional')" class="px-4 py-2 rounded-lg text-xs font-semibold bg-white border border-warm-token text-slate-800 hover:bg-slate-50 transition">
-                  View 18 Regions
+                  View ${rCount} ${rCount === 1 ? 'Region' : 'Regions'}
                 </button>
               </div>
             </div>
@@ -1692,12 +1879,12 @@
 
           <div class="mt-6 grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="framed-card p-5 shadow-sm">
-              <div class="font-display text-3xl font-bold" style="color:${THEME_COLORS.regional}">18</div>
-              <div class="text-xs font-semibold text-slate-600 mt-1">Regional Commands Nationwide</div>
+              <div class="font-display text-3xl font-bold" style="color:${THEME_COLORS.regional}">${rCount}</div>
+              <div class="text-xs font-semibold text-slate-600 mt-1">Regional ${rCount === 1 ? 'Command' : 'Commands'} Nationwide</div>
             </div>
             <div class="framed-card p-5 shadow-sm">
-              <div class="font-display text-3xl font-bold" style="color:${THEME_COLORS.special}">15</div>
-              <div class="text-xs font-semibold text-slate-600 mt-1">Specialized Functional Commands</div>
+              <div class="font-display text-3xl font-bold" style="color:${THEME_COLORS.special}">${scCount}</div>
+              <div class="text-xs font-semibold text-slate-600 mt-1">Specialized Functional ${scCount === 1 ? 'Command' : 'Commands'}</div>
             </div>
             <div class="framed-card p-5 shadow-sm">
               <div class="font-display text-3xl font-bold" style="color:${THEME_COLORS.national}">${state.posts.length}</div>
@@ -1818,18 +2005,27 @@
       const featured = items[0];
       const rest = items.slice(1);
       return `
-        <div class="relative overflow-hidden text-white" style="background-color:${THEME_COLORS.national}">
-          <svg viewBox="0 0 1200 180" class="w-full h-36 sm:h-48 absolute inset-0 pointer-events-none" preserveAspectRatio="none" aria-hidden="true">
-            <rect width="1200" height="180" filter="url(#surface-texture)" class="surface-grain" />
+        <div class="relative overflow-hidden text-white flex flex-col" style="background-color:${THEME_COLORS.national}">
+          <!-- Full-height background texture & accents -->
+          <svg viewBox="0 0 1200 260" class="absolute inset-0 w-full h-full pointer-events-none" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <rect width="1200" height="260" filter="url(#surface-texture)" class="surface-grain" />
             ${renderHeroStarlight()}
-            <path d="M-20 130 C220 90 480 165 760 125 C980 95 1120 140 1220 120 L1220 180 L-20 180 Z" fill="#35978F" opacity="0.45" class="anim-flow" />
-            <path d="M-20 150 C260 125 560 175 860 142 C1040 122 1140 155 1220 148 L1220 180 L-20 180 Z" fill="#F5F5F5" />
-            ${renderGuideFigureSvg(1040, 125, 0.85)}
           </svg>
-          <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-16">
+          <!-- Banner text kept strictly above foreground graphics -->
+          <div class="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-12 pb-3 sm:pb-4">
             <div class="text-xs font-bold uppercase tracking-wider text-white/80 mb-1">Public Information Hub</div>
             <h1 class="font-display text-3xl sm:text-5xl font-bold">National News</h1>
             <p class="text-sm text-white/85 mt-2 max-w-2xl">Official Task Force briefings, national coordination reports, and verified environmental bulletins.</p>
+          </div>
+          <!-- Bottom foreground divider flush with page canvas -->
+          <div class="relative z-10 w-full pointer-events-none -mb-px" aria-hidden="true">
+            <svg viewBox="0 0 1200 84" class="w-full h-14 sm:h-20 block" preserveAspectRatio="none">
+              <path d="M-20 34 C220 8 480 64 760 30 C980 8 1120 44 1220 28 L1220 85 L-20 85 Z" fill="#35978F" opacity="0.45" class="anim-flow" />
+              <path d="M-20 52 C260 34 560 72 860 44 C1040 28 1140 58 1220 50 L1220 85 L-20 85 Z" fill="#F5F5F5" />
+            </svg>
+            <svg viewBox="-12 -34 44 38" class="hidden sm:block absolute right-[12%] bottom-[38%] w-10 h-9 lg:w-12 lg:h-10 overflow-visible">
+              ${renderGuideFigureSvg(0, 0, 1)}
+            </svg>
           </div>
         </div>
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
@@ -1879,79 +2075,125 @@
     }
 
     function renderRegionalPage() {
-      const groups = ['Luzon', 'Visayas', 'Mindanao'];
-      const region = state.regions.find(r => r.id === selectedRegionId) || state.regions[0];
-      const orgNode = getOrgNodeForRef('regional', region.id);
-      const regionPosts = state.posts.filter(p => p.regionId === region.id).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      const rCount = state.regions.length;
+      const region = state.regions.find(r => r.id === selectedRegionId) || state.regions[0] || null;
+      const orgNode = region ? getOrgNodeForRef('regional', region.id) : null;
+      const regionPosts = region
+        ? state.posts.filter(p => p.regionId === region.id).sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+        : [];
+      const fbHref = region ? safeExternalUrl(region.fbUrl) : '';
+      const displayPhoto = region ? ((orgNode && orgNode.photoUrl) || region.photoUrl || '') : '';
+      const displayDirector = region ? ((orgNode && orgNode.name) || region.director) : '';
 
       return `
-        <div class="relative overflow-hidden text-white" style="background-color:${THEME_COLORS.regional}">
-          <svg viewBox="0 0 1200 180" class="w-full h-36 sm:h-48 absolute inset-0 pointer-events-none" preserveAspectRatio="none" aria-hidden="true">
-            <rect width="1200" height="180" filter="url(#surface-texture)" class="surface-grain" />
+        <div class="relative overflow-hidden text-white flex flex-col" style="background-color:${THEME_COLORS.regional}">
+          <!-- Full-height background texture & accents -->
+          <svg viewBox="0 0 1200 260" class="absolute inset-0 w-full h-full pointer-events-none" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <rect width="1200" height="260" filter="url(#surface-texture)" class="surface-grain" />
             ${renderHeroStarlight()}
-            <path d="M-20 180 L190 92 L340 142 L540 68 L760 148 L960 76 L1220 180 Z" fill="#2D6A4F" opacity="0.65" />
-            <path d="M-20 180 L120 128 L310 158 L470 112 L690 160 L890 118 L1120 154 L1220 180 Z" fill="#F5F5F5" />
-            ${renderGuideFigureSvg(540, 108, 0.85)}
           </svg>
-          <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-16">
-            <div class="text-xs font-bold uppercase tracking-wider text-white/80 mb-1">18 Administrative Regions</div>
+          <!-- Banner text kept strictly above foreground ridge -->
+          <div class="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-12 pb-3 sm:pb-4">
+            <div class="text-xs font-bold uppercase tracking-wider text-white/80 mb-1">${rCount} Administrative ${rCount === 1 ? 'Region' : 'Regions'}</div>
             <h1 class="font-display text-3xl sm:text-5xl font-bold">Regional Activities</h1>
             <p class="text-sm text-white/85 mt-2 max-w-2xl">Select any region grouped by Luzon, Visayas, or Mindanao to view the Regional Command profile, leadership details, and filtered activity feed.</p>
+          </div>
+          <!-- Bottom ridge strip flush with page canvas -->
+          <div class="relative z-10 w-full pointer-events-none -mb-px" aria-hidden="true">
+            <svg viewBox="0 0 1200 96" class="w-full h-16 sm:h-24 block" preserveAspectRatio="none">
+              <path d="M-20 97 L190 36 L340 68 L540 16 L760 72 L960 22 L1220 97 Z" fill="#2D6A4F" opacity="0.65" />
+              <path d="M-20 97 L120 62 L310 82 L470 50 L690 84 L890 54 L1120 78 L1220 97 Z" fill="#F5F5F5" />
+            </svg>
+            <svg viewBox="-12 -34 44 38" class="hidden sm:block absolute right-[18%] bottom-[42%] w-10 h-9 lg:w-12 lg:h-10 overflow-visible">
+              ${renderGuideFigureSvg(0, 0, 1)}
+            </svg>
           </div>
         </div>
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
           <aside class="lg:col-span-4 space-y-4">
-            ${groups.map(grp => `
-              <div class="framed-card p-4 shadow-sm">
-                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">${grp} (${state.regions.filter(r => r.group === grp).length})</h2>
-                <div class="grid grid-cols-2 gap-2">
-                  ${state.regions.filter(r => r.group === grp).map(r => {
-                    const active = r.id === region.id;
-                    return `<button type="button" onclick="selectRegion('${r.id}')" class="text-left px-3 py-2 rounded-lg text-xs font-semibold transition border flex items-center gap-1.5 ${active ? 'text-white border-transparent shadow-sm' : 'bg-slate-50 text-slate-800 border-slate-200 hover:bg-slate-100'}" style="${active ? `background-color:${THEME_COLORS.regional}` : ''}">${renderMiniIcon('regional', active ? '#52B788' : '#1B4332')}<span>${escapeHtml(r.code)}</span></button>`;
-                  }).join('')}
+            ${REGION_GROUPS.map(grp => {
+              const items = state.regions.filter(r => r.group === grp);
+              return `
+                <div class="framed-card p-4 shadow-sm">
+                  <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">${grp} (${items.length})</h2>
+                  ${items.length === 0 ? `
+                    <p class="text-[11px] text-slate-400">No regions listed in ${grp}.</p>
+                  ` : `
+                    <div class="grid grid-cols-2 gap-2">
+                      ${items.map(r => {
+                        const active = region && r.id === region.id;
+                        return `<button type="button" onclick="selectRegion('${escapeHtml(r.id)}')" class="text-left px-3 py-2 rounded-lg text-xs font-semibold transition border flex items-center gap-1.5 ${active ? 'text-white border-transparent shadow-sm' : 'bg-slate-50 text-slate-800 border-slate-200 hover:bg-slate-100'}" style="${active ? `background-color:${THEME_COLORS.regional}` : ''}">${renderMiniIcon('regional', active ? '#52B788' : '#1B4332')}<span>${escapeHtml(r.code)}</span></button>`;
+                      }).join('')}
+                    </div>
+                  `}
                 </div>
-              </div>
-            `).join('')}
+              `;
+            }).join('')}
+            ${state.adminSession ? `
+              <button type="button" onclick="openAdminCommands('regions')" class="w-full px-4 py-2.5 rounded-xl text-xs font-bold text-white hover:opacity-90 transition shadow-sm" style="background-color:${THEME_COLORS.org}">
+                + Add / Manage Regions in Admin CMS
+              </button>
+            ` : ''}
           </aside>
 
           <section class="lg:col-span-8 space-y-6">
-            <div class="framed-card p-6 shadow-sm flex flex-col sm:flex-row items-center sm:items-start gap-5">
-              ${renderAvatar(region.director, orgNode ? orgNode.photoUrl : '', 'w-20 h-20 text-xl', THEME_COLORS.regional)}
-              <div class="flex-1 text-center sm:text-left space-y-2">
-                <div class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold text-white" style="background-color:${THEME_COLORS.regional}">${escapeHtml(region.code)} &bull; ${escapeHtml(region.group)}</div>
-                <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-900">${escapeHtml(region.name)}</h2>
-                <p class="text-sm font-bold text-slate-800">Regional Commander / Director: ${escapeHtml(orgNode ? orgNode.name : region.director)}</p>
-                <p class="text-sm text-slate-600">${escapeHtml(region.description)}</p>
-                <div class="pt-1 flex flex-wrap justify-center sm:justify-start gap-2">
-                  <a href="${escapeHtml(safeExternalUrl(region.fbUrl))}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-white hover:opacity-90" style="background-color:${THEME_COLORS.regional}">
-                    Official Facebook Page &#8599;
-                  </a>
-                  ${orgNode ? `<button type="button" onclick="openOrgNodeModal('${orgNode.id}')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-white border border-warm-token text-slate-800 hover:bg-slate-50 transition">View Profile &amp; Staff (${(orgNode.staff || []).length})</button>` : ''}
+            ${!region ? `
+              <div class="framed-card p-8 text-center space-y-3">
+                <h2 class="font-display text-xl font-bold text-slate-900">No Regions Configured</h2>
+                <p class="text-xs text-slate-600">Add a regional command from the Admin CMS to populate this directory.</p>
+                ${state.adminSession ? `
+                  <button type="button" onclick="openAdminCommands('regions')" class="px-4 py-2 rounded-lg text-xs font-bold text-white hover:opacity-90" style="background-color:${THEME_COLORS.org}">+ Add Region</button>
+                ` : ''}
+              </div>
+            ` : `
+              <div class="framed-card p-6 shadow-sm flex flex-col sm:flex-row items-center sm:items-start gap-5">
+                ${renderAvatar(displayDirector, displayPhoto, 'w-20 h-20 text-xl', THEME_COLORS.regional)}
+                <div class="flex-1 text-center sm:text-left space-y-2">
+                  <div class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold text-white" style="background-color:${THEME_COLORS.regional}">${escapeHtml(region.code)} &bull; ${escapeHtml(region.group)}</div>
+                  <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-900">${escapeHtml(region.name)}</h2>
+                  <p class="text-sm font-bold text-slate-800">Regional Commander / Director: ${escapeHtml(displayDirector)}</p>
+                  <p class="text-sm text-slate-600">${escapeHtml(region.description || 'Official regional command profile.')}</p>
+                  <div class="pt-1 flex flex-wrap justify-center sm:justify-start gap-2">
+                    ${fbHref ? `
+                      <a href="${escapeHtml(fbHref)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-white hover:opacity-90" style="background-color:${THEME_COLORS.regional}">
+                        Official Facebook Page &#8599;
+                      </a>
+                    ` : ''}
+                    ${orgNode ? `<button type="button" onclick="openOrgNodeModal('${orgNode.id}')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-white border border-warm-token text-slate-800 hover:bg-slate-50 transition">View Profile &amp; Staff (${(orgNode.staff || []).length})</button>` : ''}
+                    ${state.adminSession ? `
+                      <button type="button" onclick="openEditCommandProfileModal('region', '${escapeHtml(region.id)}')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold text-white hover:opacity-90 transition shadow-sm" style="background-color:${THEME_COLORS.org}">
+                        Edit Region Profile
+                      </button>
+                      <button type="button" onclick="openAdminCommands('regions')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold text-slate-900 border border-warm-token hover:bg-amber-50 transition" style="background-color: rgba(223,194,125,0.22);">
+                        + Add / Manage
+                      </button>
+                    ` : ''}
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div class="space-y-4">
-              <h3 class="font-display text-xl font-bold text-slate-900">Activity Feed — ${escapeHtml(region.code)}</h3>
-              ${regionPosts.length === 0 ? `
-                <div class="framed-card p-6 text-sm text-slate-500 text-center">No regional activities posted for ${escapeHtml(region.code)} yet. Admins can add posts from the Admin CMS.</div>
-              ` : regionPosts.map(p => `
-                <article class="framed-card p-5 shadow-sm flex flex-col sm:flex-row gap-4">
-                  ${p.photoUrl ? `<img src="${escapeHtml(p.photoUrl)}" alt="${escapeHtml(p.title)}" class="w-full sm:w-40 h-32 object-cover rounded-xl shrink-0" />` : ''}
-                  <div class="flex-1 flex flex-col justify-between gap-2">
-                    <div>
-                      <div class="text-xs text-slate-500 mb-1">${escapeHtml(p.date)}</div>
-                      <h4 class="font-bold text-slate-900 text-base">${escapeHtml(p.title)}</h4>
-                      <p class="text-xs text-slate-600 mt-1">${escapeHtml(p.summary)}</p>
+              <div class="space-y-4">
+                <h3 class="font-display text-xl font-bold text-slate-900">Activity Feed — ${escapeHtml(region.code)}</h3>
+                ${regionPosts.length === 0 ? `
+                  <div class="framed-card p-6 text-sm text-slate-500 text-center">No regional activities posted for ${escapeHtml(region.code)} yet. Admins can add posts from the Admin CMS.</div>
+                ` : regionPosts.map(p => `
+                  <article class="framed-card p-5 shadow-sm flex flex-col sm:flex-row gap-4">
+                    ${p.photoUrl ? `<img src="${escapeHtml(p.photoUrl)}" alt="${escapeHtml(p.title)}" class="w-full sm:w-40 h-32 object-cover rounded-xl shrink-0" />` : ''}
+                    <div class="flex-1 flex flex-col justify-between gap-2">
+                      <div>
+                        <div class="text-xs text-slate-500 mb-1">${escapeHtml(p.date)}</div>
+                        <h4 class="font-bold text-slate-900 text-base">${escapeHtml(p.title)}</h4>
+                        <p class="text-xs text-slate-600 mt-1">${escapeHtml(p.summary)}</p>
+                      </div>
+                      <div class="flex items-center justify-between pt-2">
+                        <span class="text-[11px] text-slate-500">${p.attachmentName ? escapeHtml(p.attachmentName) : 'Field Update'}</span>
+                        <button type="button" onclick="openPostModal('${p.id}')" class="text-xs font-bold hover:underline" style="color:${THEME_COLORS.regional}">Read More &rarr;</button>
+                      </div>
                     </div>
-                    <div class="flex items-center justify-between pt-2">
-                      <span class="text-[11px] text-slate-500">${p.attachmentName ? escapeHtml(p.attachmentName) : 'Field Update'}</span>
-                      <button type="button" onclick="openPostModal('${p.id}')" class="text-xs font-bold hover:underline" style="color:${THEME_COLORS.regional}">Read More &rarr;</button>
-                    </div>
-                  </div>
-                </article>
-              `).join('')}
-            </div>
+                  </article>
+                `).join('')}
+              </div>
+            `}
           </section>
         </div>
       `;
@@ -1963,71 +2205,119 @@
     }
 
     function renderSpecialCommandsPage() {
-      const sc = state.specialCommands.find(c => c.id === selectedSpecialId) || state.specialCommands[0];
-      const orgNode = getOrgNodeForRef('special', sc.id);
-      const scPosts = state.posts.filter(p => p.specialCommandId === sc.id).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      const scCount = state.specialCommands.length;
+      const sc = state.specialCommands.find(c => c.id === selectedSpecialId) || state.specialCommands[0] || null;
+      const orgNode = sc ? getOrgNodeForRef('special', sc.id) : null;
+      const scPosts = sc
+        ? state.posts.filter(p => p.specialCommandId === sc.id).sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+        : [];
+      const fbHref = sc ? safeExternalUrl(sc.fbUrl) : '';
+      const displayPhoto = sc ? ((orgNode && orgNode.photoUrl) || sc.photoUrl || '') : '';
+      const displayCommander = sc ? ((orgNode && orgNode.name) || sc.commander) : '';
 
       return `
-        <div class="relative overflow-hidden text-white" style="background: linear-gradient(180deg, #8C510A 0%, #BF812D 70%, #DFC27D 100%);">
-          <svg viewBox="0 0 1200 180" class="w-full h-36 sm:h-48 absolute inset-0 pointer-events-none" preserveAspectRatio="none" aria-hidden="true">
-            <rect width="1200" height="180" filter="url(#surface-texture)" class="surface-grain" />
+        <div class="relative overflow-hidden text-white flex flex-col" style="background: linear-gradient(180deg, #8C510A 0%, #BF812D 70%, #DFC27D 100%);">
+          <!-- Full-height background texture & accents -->
+          <svg viewBox="0 0 1200 260" class="absolute inset-0 w-full h-full pointer-events-none" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <rect width="1200" height="260" filter="url(#surface-texture)" class="surface-grain" />
             ${renderHeroStarlight()}
-            <path d="M-20 180 Q320 112 680 148 T1220 132 L1220 180 Z" fill="#F5F5F5" />
-            <g transform="translate(960, 146)" class="anim-sway">
-              <path d="M0 0 L0 -46 M-12 0 C-10 -20 -4 -34 0 -42 M12 0 C10 -20 4 -34 0 -42 M-14 -18 L14 -18" stroke="#8C510A" stroke-width="3" fill="none" stroke-linecap="round" />
-            </g>
-            ${renderGuideFigureSvg(890, 144, 0.85)}
           </svg>
-          <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-16">
-            <div class="text-xs font-bold uppercase tracking-wider text-white/85 mb-1">15 Functional Commands</div>
+          <!-- Banner text kept strictly above foreground terrain -->
+          <div class="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-12 pb-3 sm:pb-4">
+            <div class="text-xs font-bold uppercase tracking-wider text-white/85 mb-1">${scCount} Functional ${scCount === 1 ? 'Command' : 'Commands'}</div>
             <h1 class="font-display text-3xl sm:text-5xl font-bold">Special Command Activities</h1>
-            <p class="text-sm text-white/90 mt-2 max-w-2xl">Explore the mandate, leadership, and dedicated activity feeds of all 15 Special Commands.</p>
+            <p class="text-sm text-white/90 mt-2 max-w-2xl">Explore the mandate, leadership, and dedicated activity feeds of all ${scCount} Special ${scCount === 1 ? 'Command' : 'Commands'}.</p>
+          </div>
+          <!-- Bottom horizon strip flush with page canvas -->
+          <div class="relative z-10 w-full pointer-events-none -mb-px" aria-hidden="true">
+            <svg viewBox="0 0 1200 84" class="w-full h-16 sm:h-24 block" preserveAspectRatio="none">
+              <path d="M-20 85 Q320 18 680 54 T1220 38 L1220 85 Z" fill="#F5F5F5" />
+            </svg>
+            <svg viewBox="-20 -52 40 56" class="hidden sm:block absolute right-[13%] bottom-[26%] w-10 h-12 lg:w-11 lg:h-14 overflow-visible">
+              <g class="anim-sway">
+                <path d="M0 0 L0 -46 M-12 0 C-10 -20 -4 -34 0 -42 M12 0 C10 -20 4 -34 0 -42 M-14 -18 L14 -18" stroke="#8C510A" stroke-width="3" fill="none" stroke-linecap="round" />
+              </g>
+            </svg>
+            <svg viewBox="-12 -34 44 38" class="hidden sm:block absolute right-[20%] bottom-[38%] w-10 h-9 lg:w-11 lg:h-10 overflow-visible">
+              ${renderGuideFigureSvg(0, 0, 1)}
+            </svg>
           </div>
         </div>
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <aside class="lg:col-span-4 framed-card p-4 shadow-sm h-fit">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Special Commands Directory (15)</h2>
-            <div class="space-y-1.5 max-h-[540px] overflow-y-auto pr-1">
-              ${state.specialCommands.map((item, idx) => {
-                const active = item.id === sc.id;
-                return `<button type="button" onclick="selectSpecialCommand('${item.id}')" class="w-full text-left px-3 py-2.5 rounded-lg text-xs font-semibold transition border flex items-center gap-2 ${active ? 'text-white border-transparent shadow-sm' : 'bg-slate-50 text-slate-800 border-slate-200 hover:bg-slate-100'}" style="${active ? `background-color:${THEME_COLORS.special}` : ''}">
-                  ${renderMiniIcon('special-commands', active ? '#ffffff' : '#BF812D')}
-                  <span><span class="opacity-75 mr-1">${idx + 1}.</span>${escapeHtml(item.name)}</span>
-                </button>`;
-              }).join('')}
+          <aside class="lg:col-span-4 space-y-4">
+            <div class="framed-card p-4 shadow-sm h-fit">
+              <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Special Commands Directory (${scCount})</h2>
+              ${scCount === 0 ? `
+                <p class="text-[11px] text-slate-400">No special commands added yet.</p>
+              ` : `
+                <div class="space-y-1.5 max-h-[540px] overflow-y-auto pr-1">
+                  ${state.specialCommands.map((item, idx) => {
+                    const active = sc && item.id === sc.id;
+                    return `<button type="button" onclick="selectSpecialCommand('${escapeHtml(item.id)}')" class="w-full text-left px-3 py-2.5 rounded-lg text-xs font-semibold transition border flex items-center gap-2 ${active ? 'text-white border-transparent shadow-sm' : 'bg-slate-50 text-slate-800 border-slate-200 hover:bg-slate-100'}" style="${active ? `background-color:${THEME_COLORS.special}` : ''}">
+                      ${renderMiniIcon('special-commands', active ? '#ffffff' : '#BF812D')}
+                      <span><span class="opacity-75 mr-1">${idx + 1}.</span>${escapeHtml(item.name)}</span>
+                    </button>`;
+                  }).join('')}
+                </div>
+              `}
             </div>
+            ${state.adminSession ? `
+              <button type="button" onclick="openAdminCommands('special')" class="w-full px-4 py-2.5 rounded-xl text-xs font-bold text-white hover:opacity-90 transition shadow-sm" style="background-color:${THEME_COLORS.org}">
+                + Add / Manage Commands in Admin CMS
+              </button>
+            ` : ''}
           </aside>
 
           <section class="lg:col-span-8 space-y-6">
-            <div class="framed-card p-6 shadow-sm flex flex-col sm:flex-row items-center sm:items-start gap-5">
-              ${renderAvatar(sc.commander, orgNode ? orgNode.photoUrl : '', 'w-20 h-20 text-xl', THEME_COLORS.special)}
-              <div class="flex-1 text-center sm:text-left space-y-2">
-                <div class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold text-white" style="background-color:${THEME_COLORS.special}">Special Command</div>
-                <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-900">${escapeHtml(sc.name)}</h2>
-                <p class="text-sm font-bold text-slate-800">Command Lead: ${escapeHtml(orgNode ? orgNode.name : sc.commander)}</p>
-                <p class="text-sm text-slate-600">${escapeHtml(sc.mandate || '')}</p>
-                <div class="pt-1 flex flex-wrap justify-center sm:justify-start gap-2">
-                  <a href="${escapeHtml(safeExternalUrl(sc.fbUrl))}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-white hover:opacity-90" style="background-color:${THEME_COLORS.special}">
-                    Official Facebook Page &#8599;
-                  </a>
-                  ${orgNode ? `<button type="button" onclick="openOrgNodeModal('${orgNode.id}')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-white border border-warm-token text-slate-800 hover:bg-slate-50 transition">View Profile &amp; Staff (${(orgNode.staff || []).length})</button>` : ''}
+            ${!sc ? `
+              <div class="framed-card p-8 text-center space-y-3">
+                <h2 class="font-display text-xl font-bold text-slate-900">No Special Commands Configured</h2>
+                <p class="text-xs text-slate-600">Add a special command from the Admin CMS to populate this directory.</p>
+                ${state.adminSession ? `
+                  <button type="button" onclick="openAdminCommands('special')" class="px-4 py-2 rounded-lg text-xs font-bold text-white hover:opacity-90" style="background-color:${THEME_COLORS.org}">+ Add Special Command</button>
+                ` : ''}
+              </div>
+            ` : `
+              <div class="framed-card p-6 shadow-sm flex flex-col sm:flex-row items-center sm:items-start gap-5">
+                ${renderAvatar(displayCommander, displayPhoto, 'w-20 h-20 text-xl', THEME_COLORS.special)}
+                <div class="flex-1 text-center sm:text-left space-y-2">
+                  <div class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold text-white" style="background-color:${THEME_COLORS.special}">Special Command</div>
+                  <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-900">${escapeHtml(sc.name)}</h2>
+                  <p class="text-sm font-bold text-slate-800">Command Lead: ${escapeHtml(displayCommander)}</p>
+                  <p class="text-sm text-slate-600">${escapeHtml(sc.mandate || 'Official special command mandate.')}</p>
+                  <div class="pt-1 flex flex-wrap justify-center sm:justify-start gap-2">
+                    ${fbHref ? `
+                      <a href="${escapeHtml(fbHref)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-white hover:opacity-90" style="background-color:${THEME_COLORS.special}">
+                        Official Facebook Page &#8599;
+                      </a>
+                    ` : ''}
+                    ${orgNode ? `<button type="button" onclick="openOrgNodeModal('${orgNode.id}')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-white border border-warm-token text-slate-800 hover:bg-slate-50 transition">View Profile &amp; Staff (${(orgNode.staff || []).length})</button>` : ''}
+                    ${state.adminSession ? `
+                      <button type="button" onclick="openEditCommandProfileModal('special', '${escapeHtml(sc.id)}')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold text-white hover:opacity-90 transition shadow-sm" style="background-color:${THEME_COLORS.org}">
+                        Edit Command Profile
+                      </button>
+                      <button type="button" onclick="openAdminCommands('special')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold text-slate-900 border border-warm-token hover:bg-amber-50 transition" style="background-color: rgba(223,194,125,0.22);">
+                        + Add / Manage
+                      </button>
+                    ` : ''}
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div class="space-y-4">
-              <h3 class="font-display text-xl font-bold text-slate-900">Command Activity Feed</h3>
-              ${scPosts.length === 0 ? `
-                <div class="framed-card p-6 text-sm text-slate-500 text-center">No activity posts logged under ${escapeHtml(sc.name)} yet.</div>
-              ` : scPosts.map(p => `
-                <article class="framed-card p-5 shadow-sm">
-                  <div class="text-xs text-slate-500 mb-1">${escapeHtml(p.date)}</div>
-                  <h4 class="font-bold text-slate-900 text-base">${escapeHtml(p.title)}</h4>
-                  <p class="text-xs text-slate-600 mt-1 mb-3">${escapeHtml(p.summary)}</p>
-                  <button type="button" onclick="openPostModal('${p.id}')" class="text-xs font-bold hover:underline" style="color:${THEME_COLORS.special}">Read Full Update &rarr;</button>
-                </article>
-              `).join('')}
-            </div>
+              <div class="space-y-4">
+                <h3 class="font-display text-xl font-bold text-slate-900">Command Activity Feed</h3>
+                ${scPosts.length === 0 ? `
+                  <div class="framed-card p-6 text-sm text-slate-500 text-center">No activity posts logged under ${escapeHtml(sc.name)} yet.</div>
+                ` : scPosts.map(p => `
+                  <article class="framed-card p-5 shadow-sm">
+                    <div class="text-xs text-slate-500 mb-1">${escapeHtml(p.date)}</div>
+                    <h4 class="font-bold text-slate-900 text-base">${escapeHtml(p.title)}</h4>
+                    <p class="text-xs text-slate-600 mt-1 mb-3">${escapeHtml(p.summary)}</p>
+                    <button type="button" onclick="openPostModal('${p.id}')" class="text-xs font-bold hover:underline" style="color:${THEME_COLORS.special}">Read Full Update &rarr;</button>
+                  </article>
+                `).join('')}
+              </div>
+            `}
           </section>
         </div>
       `;
@@ -2210,7 +2500,7 @@
                         <h2 class="font-display text-xl sm:text-2xl font-bold text-slate-900">${escapeHtml(tier.label)}</h2>
                         <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">${nodes.length}</span>
                       </div>
-                      <p class="text-xs text-slate-600 mt-1">${escapeHtml(tier.description)}</p>
+                      <p class="text-xs text-slate-600 mt-1">${escapeHtml(getTierDisplayDescription(tier))}</p>
                     </div>
                     ${state.adminSession ? `
                       <button type="button" onclick="openAdminForTier('${tier.key}')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold text-white hover:opacity-90 shrink-0" style="background-color:${tier.color}">
@@ -2279,22 +2569,31 @@
 
     function renderOrgStructurePage() {
       return `
-        <div class="relative overflow-hidden text-white" style="background: linear-gradient(180deg, #1B4332 0%, #2D6A4F 70%, #9CAF88 100%);">
-          <svg viewBox="0 0 1200 180" class="w-full h-36 sm:h-48 absolute inset-0 pointer-events-none" preserveAspectRatio="none" aria-hidden="true">
-            <rect width="1200" height="180" filter="url(#surface-texture)" class="surface-grain" />
+        <div class="relative overflow-hidden text-white flex flex-col" style="background: linear-gradient(180deg, #1B4332 0%, #2D6A4F 70%, #9CAF88 100%);">
+          <!-- Full-height background texture & accents -->
+          <svg viewBox="0 0 1200 260" class="absolute inset-0 w-full h-full pointer-events-none" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <rect width="1200" height="260" filter="url(#surface-texture)" class="surface-grain" />
             ${renderHeroStarlight()}
-            <path d="M-20 180 Q600 116 1220 180 Z" fill="#F5F5F5" />
-            <g transform="translate(940, 148)" class="anim-sway">
-              <rect x="-4" y="-34" width="8" height="36" fill="#1B4332" rx="3" />
-              <circle cx="0" cy="-46" r="24" fill="#52B788" opacity="0.88" />
-              <circle cx="-18" cy="-34" r="16" fill="#2D6A4F" opacity="0.9" />
-              <circle cx="18" cy="-34" r="16" fill="#2D6A4F" opacity="0.9" />
-            </g>
           </svg>
-          <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-16">
+          <!-- Banner text kept strictly above foreground curve -->
+          <div class="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-12 pb-3 sm:pb-4">
             <div class="text-xs font-bold uppercase tracking-wider text-white/80 mb-1">6-Tier Command Hierarchy</div>
             <h1 class="font-display text-3xl sm:text-5xl font-bold">Organizational Structure</h1>
-            <p class="text-sm text-white/85 mt-2 max-w-2xl">Recognizes the official Task Force chain of command—from Director General and Commandant down through Executive Commanders, Regional Directors, Special Command Commanders, and CCTF Centers—each with their own dedicated staff roster.</p>
+            <p class="text-sm text-white/85 mt-2 max-w-2xl">Recognizes the official Task Force chain of command—from Director General and Commandant down through Executive Commanders, Regional Directors, Special Command Commanders, and CCTF Centers and Groups—each with their own dedicated staff roster.</p>
+          </div>
+          <!-- Bottom hill curve strip flush with page canvas -->
+          <div class="relative z-10 w-full pointer-events-none -mb-px" aria-hidden="true">
+            <svg viewBox="0 0 1200 84" class="w-full h-16 sm:h-24 block" preserveAspectRatio="none">
+              <path d="M-20 85 Q600 18 1220 85 Z" fill="#F5F5F5" />
+            </svg>
+            <svg viewBox="-40 -74 80 80" class="hidden sm:block absolute right-[14%] bottom-[22%] w-14 h-16 lg:w-16 lg:h-[4.5rem] overflow-visible">
+              <g class="anim-sway">
+                <rect x="-4" y="-34" width="8" height="36" fill="#1B4332" rx="3" />
+                <circle cx="0" cy="-46" r="24" fill="#52B788" opacity="0.88" />
+                <circle cx="-18" cy="-34" r="16" fill="#2D6A4F" opacity="0.9" />
+                <circle cx="18" cy="-34" r="16" fill="#2D6A4F" opacity="0.9" />
+              </g>
+            </svg>
           </div>
         </div>
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-5">
@@ -2354,22 +2653,29 @@
         });
 
       return `
-        <div class="relative overflow-hidden text-slate-900" style="background: linear-gradient(180deg, #80CDC1 0%, #c6ebe5 75%, #F5F5F5 100%);">
-          <svg viewBox="0 0 1200 180" class="w-full h-36 sm:h-48 absolute inset-0 pointer-events-none" preserveAspectRatio="none" aria-hidden="true">
-            <rect width="1200" height="180" filter="url(#surface-texture)" class="surface-grain" />
+        <div class="relative overflow-hidden text-slate-900 flex flex-col" style="background: linear-gradient(180deg, #80CDC1 0%, #c6ebe5 75%, #F5F5F5 100%);">
+          <!-- Full-height background texture & soft ambient drift shapes -->
+          <svg viewBox="0 0 1200 260" class="absolute inset-0 w-full h-full pointer-events-none" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <rect width="1200" height="260" filter="url(#surface-texture)" class="surface-grain" />
             <g class="anim-drift" opacity="0.72">
-              <ellipse cx="900" cy="68" rx="68" ry="22" fill="#ffffff" />
-              <ellipse cx="945" cy="56" rx="44" ry="20" fill="#ffffff" />
+              <ellipse cx="940" cy="76" rx="68" ry="22" fill="#ffffff" />
+              <ellipse cx="985" cy="64" rx="44" ry="20" fill="#ffffff" />
             </g>
             <g class="anim-drift-slow" opacity="0.58">
-              <ellipse cx="760" cy="98" rx="54" ry="18" fill="#ffffff" />
+              <ellipse cx="810" cy="116" rx="54" ry="18" fill="#ffffff" />
             </g>
-            <path d="M-20 180 Q600 130 1220 180 Z" fill="#F5F5F5" />
           </svg>
-          <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-16">
+          <!-- Banner text kept strictly above bottom curve -->
+          <div class="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-12 pb-3 sm:pb-4">
             <div class="text-xs font-bold uppercase tracking-wider text-slate-800 mb-1">Official Directives &amp; Policies</div>
             <h1 class="font-display text-3xl sm:text-5xl font-bold">Issuance and Guidance</h1>
             <p class="text-sm text-slate-800 mt-2 max-w-2xl">Filter by issuing office and sort columns to locate memoranda, advisories, special orders, and policy circulars.</p>
+          </div>
+          <!-- Bottom curve strip flush with page canvas -->
+          <div class="relative z-10 w-full pointer-events-none -mb-px" aria-hidden="true">
+            <svg viewBox="0 0 1200 72" class="w-full h-12 sm:h-16 block" preserveAspectRatio="none">
+              <path d="M-20 73 Q600 10 1220 73 Z" fill="#F5F5F5" />
+            </svg>
           </div>
         </div>
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-5">
@@ -2423,7 +2729,6 @@
       e.preventDefault();
       const hpEl = document.getElementById('fb-hp');
       if (hpEl && hpEl.value.trim() !== '') {
-        // Silent ignore for automated spam bots
         return;
       }
 
@@ -2463,21 +2768,30 @@
         : 'mailto:ootc.climatechangetaskforce@gmail.com';
 
       return `
-        <div class="relative overflow-hidden text-white" style="background: linear-gradient(180deg, #01665E 0%, #35978F 75%, #80CDC1 100%);">
-          <svg viewBox="0 0 1200 180" class="w-full h-36 sm:h-48 absolute inset-0 pointer-events-none" preserveAspectRatio="none" aria-hidden="true">
-            <rect width="1200" height="180" filter="url(#surface-texture)" class="surface-grain" />
+        <div class="relative overflow-hidden text-white flex flex-col" style="background: linear-gradient(180deg, #01665E 0%, #35978F 75%, #80CDC1 100%);">
+          <!-- Full-height background texture & accents -->
+          <svg viewBox="0 0 1200 260" class="absolute inset-0 w-full h-full pointer-events-none" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <rect width="1200" height="260" filter="url(#surface-texture)" class="surface-grain" />
             ${renderHeroStarlight()}
-            <g transform="translate(960, 82)" class="anim-float">
+          </svg>
+          <!-- Banner text + right-aligned ripple emblem (never overlaps copy) -->
+          <div class="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-12 pb-3 sm:pb-4 flex items-center justify-between gap-6">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-white/85 mb-1">Two-Way Public Engagement</div>
+              <h1 class="font-display text-3xl sm:text-5xl font-bold">Feedback &amp; Inquiries</h1>
+              <p class="text-sm text-white/90 mt-2 max-w-2xl">Submit inquiries, field reports, suggestions, or technical issues directly to the Task Force secretariat.</p>
+            </div>
+            <svg viewBox="-40 -26 80 80" class="hidden md:block w-24 h-24 shrink-0 pointer-events-none anim-float" aria-hidden="true">
               <circle cx="0" cy="24" r="22" fill="none" stroke="#FFFFFF" stroke-width="1.5" opacity="0.45" class="anim-ripple" />
               <circle cx="0" cy="24" r="22" fill="none" stroke="#FFFFFF" stroke-width="1.2" opacity="0.3" class="anim-ripple-delay" />
               <path d="M0 -18 C0 -18 -14 2 -14 11 A14 14 0 0 0 14 11 C14 2 0 -18 0 -18 Z" fill="#FFFFFF" opacity="0.92" />
-            </g>
-            <path d="M-20 180 Q600 126 1220 180 Z" fill="#F5F5F5" />
-          </svg>
-          <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-16">
-            <div class="text-xs font-bold uppercase tracking-wider text-white/85 mb-1">Two-Way Public Engagement</div>
-            <h1 class="font-display text-3xl sm:text-5xl font-bold">Feedback &amp; Inquiries</h1>
-            <p class="text-sm text-white/90 mt-2 max-w-2xl">Submit inquiries, field reports, suggestions, or technical issues directly to the Task Force secretariat.</p>
+            </svg>
+          </div>
+          <!-- Bottom curve strip flush with page canvas -->
+          <div class="relative z-10 w-full pointer-events-none -mb-px" aria-hidden="true">
+            <svg viewBox="0 0 1200 72" class="w-full h-12 sm:h-16 block" preserveAspectRatio="none">
+              <path d="M-20 73 Q600 10 1220 73 Z" fill="#F5F5F5" />
+            </svg>
           </div>
         </div>
 
@@ -2729,17 +3043,17 @@
 
             <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
               <div class="md:col-span-4">
-                <label for="archive-region" class="block text-xs font-bold text-slate-700 mb-1">Region (18)</label>
+                <label for="archive-region" class="block text-xs font-bold text-slate-700 mb-1">Region (${state.regions.length})</label>
                 <select id="archive-region" onchange="setArchiveFilter('regionId', this.value)" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white">
                   <option value="all" ${archiveFilters.regionId === 'all' ? 'selected' : ''}>All Regions</option>
-                  ${state.regions.map(r => `<option value="${r.id}" ${archiveFilters.regionId === r.id ? 'selected' : ''}>${escapeHtml(r.code)} — ${escapeHtml(r.name)}</option>`).join('')}
+                  ${state.regions.map(r => `<option value="${escapeHtml(r.id)}" ${archiveFilters.regionId === r.id ? 'selected' : ''}>${escapeHtml(r.code)} — ${escapeHtml(r.name)}</option>`).join('')}
                 </select>
               </div>
               <div class="md:col-span-4">
-                <label for="archive-special" class="block text-xs font-bold text-slate-700 mb-1">Special Command (15)</label>
+                <label for="archive-special" class="block text-xs font-bold text-slate-700 mb-1">Special Command (${state.specialCommands.length})</label>
                 <select id="archive-special" onchange="setArchiveFilter('specialCommandId', this.value)" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white">
                   <option value="all" ${archiveFilters.specialCommandId === 'all' ? 'selected' : ''}>All Special Commands</option>
-                  ${state.specialCommands.map(sc => `<option value="${sc.id}" ${archiveFilters.specialCommandId === sc.id ? 'selected' : ''}>${escapeHtml(sc.name)}</option>`).join('')}
+                  ${state.specialCommands.map(sc => `<option value="${escapeHtml(sc.id)}" ${archiveFilters.specialCommandId === sc.id ? 'selected' : ''}>${escapeHtml(sc.name)}</option>`).join('')}
                 </select>
               </div>
               <div class="md:col-span-2">
@@ -2796,13 +3110,51 @@
       renderApp();
     }
 
-    function toggleCmsPostScopeFields() {
-      const catEl = document.getElementById('cms-post-cat');
-      const regWrap = document.getElementById('cms-post-region-wrap');
-      const scWrap = document.getElementById('cms-post-special-wrap');
-      if (!catEl || !regWrap || !scWrap) return;
-      regWrap.classList.toggle('hidden', catEl.value !== 'regional');
-      scWrap.classList.toggle('hidden', catEl.value !== 'special-commands');
+    function openAdminCommands(subtab = 'regions') {
+      adminTab = 'commands';
+      adminCommandsSubtab = subtab === 'special' ? 'special' : 'regions';
+      navigateTo('admin');
+    }
+
+    function setAdminCommandsSubtab(subtab) {
+      adminCommandsSubtab = subtab === 'special' ? 'special' : 'regions';
+      renderApp();
+    }
+
+    function setAdminRegionGroupFilter(group) {
+      adminRegionGroupFilter = group || 'all';
+      renderApp();
+    }
+
+    function onAdminCommandsSearch(val) {
+      adminCommandsSearch = val;
+      const wrap = document.getElementById('admin-commands-list-wrap');
+      const countEl = document.getElementById('admin-commands-count');
+      const filtered = getFilteredAdminCommands();
+      const total = adminCommandsSubtab === 'regions' ? state.regions.length : state.specialCommands.length;
+      if (wrap) wrap.innerHTML = renderAdminCommandsListHtml(filtered);
+      if (countEl) countEl.textContent = `Showing ${filtered.length} of ${total} ${adminCommandsSubtab === 'regions' ? 'region(s)' : 'command(s)'}`;
+    }
+
+    function getFilteredAdminCommands() {
+      const q = adminCommandsSearch.trim().toLowerCase();
+      if (adminCommandsSubtab === 'regions') {
+        return state.regions.filter(r => {
+          if (adminRegionGroupFilter !== 'all' && r.group !== adminRegionGroupFilter) return false;
+          if (q) {
+            const hay = `${r.code} ${r.name} ${r.group} ${r.director} ${r.description} ${r.fbUrl}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+      }
+      return state.specialCommands.filter(sc => {
+        if (q) {
+          const hay = `${sc.name} ${sc.commander} ${sc.mandate} ${sc.fbUrl}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
     }
 
     // Shared image optimizer (maxEdge = 256 for portraits/staff, 960 for post photos)
@@ -2853,6 +3205,924 @@
 
     function optimizePortraitFile(file) {
       return optimizeImageFile(file, 256, 0.86);
+    }
+
+    /*************************************************************************
+     * ADMIN CMS: REGIONS & SPECIAL COMMANDS CRUD + BIDIRECTIONAL SYNC
+     *************************************************************************/
+    function updateNewCommandPhotoPreview(type) {
+      const isRegion = type === 'region';
+      const pending = isRegion ? pendingRegionPhotoDataUrl : pendingSpecialPhotoDataUrl;
+      const urlEl = document.getElementById(isRegion ? 'cms-reg-photo-url' : 'cms-sc-photo-url');
+      const leaderEl = document.getElementById(isRegion ? 'cms-reg-director' : 'cms-sc-commander');
+      const previewWrap = document.getElementById(isRegion ? 'cms-reg-photo-preview' : 'cms-sc-photo-preview');
+      const statusEl = document.getElementById(isRegion ? 'cms-reg-photo-status' : 'cms-sc-photo-status');
+      const color = isRegion ? THEME_COLORS.regional : THEME_COLORS.special;
+      const leaderName = (leaderEl && leaderEl.value.trim()) || (isRegion ? 'RG' : 'SC');
+
+      let photoToShow = '';
+      let statusText = 'No photo attached (initials shown)';
+      let isError = false;
+
+      if (pending) {
+        photoToShow = pending;
+        statusText = 'Uploaded photo ready';
+      } else if (urlEl && urlEl.value.trim()) {
+        const res = validatePhotoUrl(urlEl.value);
+        if (res.valid) {
+          photoToShow = res.normalized;
+          statusText = 'Using HTTPS photo URL';
+        } else {
+          statusText = res.error;
+          isError = true;
+        }
+      }
+
+      if (previewWrap) previewWrap.innerHTML = renderAvatar(leaderName, photoToShow, 'w-12 h-12 text-xs', color);
+      if (statusEl) {
+        statusEl.textContent = statusText;
+        statusEl.className = `text-[11px] leading-snug ${isError ? 'text-amber-800 font-semibold' : 'text-slate-500'}`;
+      }
+    }
+
+    async function handleNewCommandPhotoSelect(type, inputEl) {
+      const file = inputEl && inputEl.files && inputEl.files[0];
+      if (!file) return;
+      const allowedTypes = ['image/png', 'image/jpeg', 'image/webp'];
+      if (!allowedTypes.includes(file.type)) {
+        showToast('Please select a PNG, JPG, or WebP portrait image.', 'alert');
+        inputEl.value = '';
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        showToast('Portrait exceeds 5 MB. Please choose a smaller image.', 'alert');
+        inputEl.value = '';
+        return;
+      }
+      try {
+        const optimized = await optimizePortraitFile(file);
+        if (type === 'region') pendingRegionPhotoDataUrl = optimized;
+        else pendingSpecialPhotoDataUrl = optimized;
+        const urlEl = document.getElementById(type === 'region' ? 'cms-reg-photo-url' : 'cms-sc-photo-url');
+        if (urlEl) urlEl.value = '';
+        updateNewCommandPhotoPreview(type);
+        showToast(`Portrait "${file.name}" ready for new entry.`, 'info');
+      } catch (err) {
+        showToast(err && err.message ? err.message : 'Unable to process image.', 'alert');
+        inputEl.value = '';
+      }
+    }
+
+    function clearNewCommandPhoto(type) {
+      if (type === 'region') pendingRegionPhotoDataUrl = '';
+      else pendingSpecialPhotoDataUrl = '';
+      const fileEl = document.getElementById(type === 'region' ? 'cms-reg-photo-file' : 'cms-sc-photo-file');
+      const urlEl = document.getElementById(type === 'region' ? 'cms-reg-photo-url' : 'cms-sc-photo-url');
+      if (fileEl) fileEl.value = '';
+      if (urlEl) urlEl.value = '';
+      updateNewCommandPhotoPreview(type);
+    }
+
+    function handleAddRegion(e) {
+      e.preventDefault();
+      const code = document.getElementById('cms-reg-code').value.trim();
+      const group = document.getElementById('cms-reg-group').value;
+      const name = document.getElementById('cms-reg-name').value.trim();
+      const director = document.getElementById('cms-reg-director').value.trim();
+      const description = document.getElementById('cms-reg-desc').value.trim();
+      const rawFb = document.getElementById('cms-reg-fb').value.trim();
+      const rawPhotoUrl = document.getElementById('cms-reg-photo-url').value.trim();
+
+      if (!code || !name || !director) {
+        showToast('Region code, full name, and regional director are required.', 'alert');
+        return;
+      }
+      if (state.regions.some(r => r.code.toLowerCase() === code.toLowerCase())) {
+        showToast(`A region with code "${code}" already exists.`, 'alert');
+        return;
+      }
+
+      const fbRes = normalizeAndValidateUrl(rawFb);
+      if (!fbRes.valid) {
+        showToast(fbRes.error, 'alert');
+        return;
+      }
+
+      let photoUrl = pendingRegionPhotoDataUrl;
+      if (!photoUrl && rawPhotoUrl) {
+        const photoRes = validatePhotoUrl(rawPhotoUrl);
+        if (!photoRes.valid) {
+          showToast(photoRes.error, 'alert');
+          return;
+        }
+        photoUrl = photoRes.normalized;
+      }
+
+      const existingIds = new Set(state.regions.map(r => r.id));
+      const newId = generateUniqueEntryId('REG', code, existingIds);
+      const newRegion = {
+        id: newId,
+        code,
+        name,
+        group: REGION_GROUPS.includes(group) ? group : 'Luzon',
+        director,
+        description,
+        fbUrl: fbRes.normalized,
+        photoUrl
+      };
+
+      const parentId = getDefaultCommandParentId();
+      const sameTierCount = state.orgNodes.filter(n => normalizeOrgLevel(n.level) === 'regional_directors').length;
+      const newNode = {
+        id: `NODE-${newId}`,
+        parentId,
+        name: director,
+        role: `Regional Director — ${code}`,
+        level: 'regional_directors',
+        displayOrder: sameTierCount + 1,
+        refType: 'regional',
+        refId: newId,
+        photoUrl,
+        staff: []
+      };
+
+      state.regions.push(newRegion);
+      state.orgNodes.push(newNode);
+      if (!saveState()) {
+        state.regions.pop();
+        state.orgNodes.pop();
+        return;
+      }
+
+      if (parentId) orgExpanded.add(parentId);
+      pendingRegionPhotoDataUrl = '';
+      selectedRegionId = newId;
+      renderApp();
+      showToast(`Added region "${code} — ${name}" and synced it to the Org Chart.`);
+    }
+
+    function handleAddSpecialCommand(e) {
+      e.preventDefault();
+      const name = document.getElementById('cms-sc-name').value.trim();
+      const commander = document.getElementById('cms-sc-commander').value.trim();
+      const mandate = document.getElementById('cms-sc-mandate').value.trim();
+      const rawFb = document.getElementById('cms-sc-fb').value.trim();
+      const rawPhotoUrl = document.getElementById('cms-sc-photo-url').value.trim();
+
+      if (!name || !commander) {
+        showToast('Command name and command lead are required.', 'alert');
+        return;
+      }
+      if (state.specialCommands.some(sc => sc.name.toLowerCase() === name.toLowerCase())) {
+        showToast(`A special command named "${name}" already exists.`, 'alert');
+        return;
+      }
+
+      const fbRes = normalizeAndValidateUrl(rawFb);
+      if (!fbRes.valid) {
+        showToast(fbRes.error, 'alert');
+        return;
+      }
+
+      let photoUrl = pendingSpecialPhotoDataUrl;
+      if (!photoUrl && rawPhotoUrl) {
+        const photoRes = validatePhotoUrl(rawPhotoUrl);
+        if (!photoRes.valid) {
+          showToast(photoRes.error, 'alert');
+          return;
+        }
+        photoUrl = photoRes.normalized;
+      }
+
+      const existingIds = new Set(state.specialCommands.map(sc => sc.id));
+      const newId = generateUniqueEntryId('SC', name, existingIds);
+      const newCommand = {
+        id: newId,
+        name,
+        commander,
+        mandate,
+        fbUrl: fbRes.normalized,
+        photoUrl
+      };
+
+      const parentId = getDefaultCommandParentId();
+      const sameTierCount = state.orgNodes.filter(n => normalizeOrgLevel(n.level) === 'special_command_commanders').length;
+      const newNode = {
+        id: `NODE-${newId}`,
+        parentId,
+        name: commander,
+        role: `Commander — ${name}`,
+        level: 'special_command_commanders',
+        displayOrder: sameTierCount + 1,
+        refType: 'special',
+        refId: newId,
+        photoUrl,
+        staff: []
+      };
+
+      state.specialCommands.push(newCommand);
+      state.orgNodes.push(newNode);
+      if (!saveState()) {
+        state.specialCommands.pop();
+        state.orgNodes.pop();
+        return;
+      }
+
+      if (parentId) orgExpanded.add(parentId);
+      pendingSpecialPhotoDataUrl = '';
+      selectedSpecialId = newId;
+      renderApp();
+      showToast(`Added special command "${name}" and synced it to the Org Chart.`);
+    }
+
+    // Quick photo upload directly on a Region or Special Command admin card
+    async function updateCommandPhoto(type, id, inputEl) {
+      const file = inputEl && inputEl.files && inputEl.files[0];
+      if (!file) return;
+      const allowedTypes = ['image/png', 'image/jpeg', 'image/webp'];
+      if (!allowedTypes.includes(file.type)) {
+        showToast('Please select a PNG, JPG, or WebP portrait image.', 'alert');
+        inputEl.value = '';
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        showToast('Portrait exceeds 5 MB. Please choose a smaller image.', 'alert');
+        inputEl.value = '';
+        return;
+      }
+
+      const isRegion = type === 'region';
+      const item = isRegion
+        ? state.regions.find(r => r.id === id)
+        : state.specialCommands.find(sc => sc.id === id);
+      if (!item) return;
+      const linkedNode = getOrgNodeForRef(isRegion ? 'regional' : 'special', id);
+
+      const prevItemPhoto = item.photoUrl || '';
+      const prevNodePhoto = linkedNode ? (linkedNode.photoUrl || '') : '';
+      try {
+        const optimized = await optimizePortraitFile(file);
+        item.photoUrl = optimized;
+        if (linkedNode) linkedNode.photoUrl = optimized;
+        if (!saveState()) {
+          item.photoUrl = prevItemPhoto;
+          if (linkedNode) linkedNode.photoUrl = prevNodePhoto;
+          return;
+        }
+        renderApp();
+        showToast(`Portrait updated for ${isRegion ? item.code : item.name} and synced with Org Chart.`);
+      } catch (err) {
+        showToast(err && err.message ? err.message : 'Unable to process image.', 'alert');
+      } finally {
+        inputEl.value = '';
+      }
+    }
+
+    function clearCommandPhoto(type, id) {
+      const isRegion = type === 'region';
+      const item = isRegion
+        ? state.regions.find(r => r.id === id)
+        : state.specialCommands.find(sc => sc.id === id);
+      if (!item) return;
+      const linkedNode = getOrgNodeForRef(isRegion ? 'regional' : 'special', id);
+      item.photoUrl = '';
+      if (linkedNode) linkedNode.photoUrl = '';
+      saveState();
+      renderApp();
+      showToast(`Portrait cleared for ${isRegion ? item.code : item.name}.`, 'info');
+    }
+
+    // Edit Profile Modal (works from both Admin CMS cards and Public Pages)
+    function openEditCommandProfileModal(type, id) {
+      const isRegion = type === 'region';
+      const item = isRegion
+        ? state.regions.find(r => r.id === id)
+        : state.specialCommands.find(sc => sc.id === id);
+      if (!item) return;
+      const linkedNode = getOrgNodeForRef(isRegion ? 'regional' : 'special', id);
+      const currentPhoto = (linkedNode && linkedNode.photoUrl) || item.photoUrl || '';
+      const currentLeader = (linkedNode && linkedNode.name) || (isRegion ? item.director : item.commander) || '';
+      const accent = isRegion ? THEME_COLORS.regional : THEME_COLORS.special;
+      const urlFieldVal = currentPhoto && !currentPhoto.startsWith('data:') ? currentPhoto : '';
+
+      editProfilePhotoState = {
+        targetType: type,
+        targetId: id,
+        mode: 'keep',
+        initialPhotoUrl: currentPhoto,
+        dataUrl: currentPhoto
+      };
+
+      const bodyHtml = `
+        <form id="edit-cmd-profile-form" onsubmit="handleSaveCommandProfileEdit(event)" class="space-y-4">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row items-center gap-4">
+            <div id="edit-cmd-photo-preview" class="shrink-0">
+              ${renderAvatar(currentLeader || (isRegion ? item.code : item.name), currentPhoto, 'w-20 h-20 text-xl', accent)}
+            </div>
+            <div class="flex-1 w-full space-y-2 text-center sm:text-left">
+              <div class="text-xs font-bold text-slate-800">Profile Photo (Synced with Org Chart)</div>
+              <div id="edit-cmd-photo-status" class="text-[11px] text-slate-500">
+                ${currentPhoto ? (currentPhoto.startsWith('data:') ? 'Current uploaded portrait' : 'Current photo URL') : 'No photo set (showing initials)'}
+              </div>
+              <div class="flex flex-wrap justify-center sm:justify-start gap-2">
+                <label class="px-3 py-1.5 rounded-lg text-white text-[11px] font-bold cursor-pointer hover:opacity-90" style="background-color:${THEME_COLORS.org}">
+                  Upload Photo
+                  <input id="edit-cmd-photo-file" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="handleEditProfilePhotoFile(this)" />
+                </label>
+                <button type="button" onclick="clearEditProfilePhoto()" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-[11px] font-bold">
+                  Clear Photo
+                </button>
+              </div>
+              <input id="edit-cmd-photo-url" type="text" value="${escapeHtml(urlFieldVal)}" oninput="handleEditProfilePhotoUrlInput(this.value)" placeholder="Or paste HTTPS image URL (https://...)" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-[11px] bg-white focus:outline-none focus:ring-2 focus:ring-slate-900" />
+            </div>
+          </div>
+
+          ${isRegion ? `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="edit-cmd-code" class="block text-xs font-bold text-slate-700 mb-1">Region Code *</label>
+                <input id="edit-cmd-code" type="text" required value="${escapeHtml(item.code)}" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+              </div>
+              <div>
+                <label for="edit-cmd-group" class="block text-xs font-bold text-slate-700 mb-1">Island Group *</label>
+                <select id="edit-cmd-group" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white">
+                  ${REGION_GROUPS.map(g => `<option value="${g}" ${item.group === g ? 'selected' : ''}>${g}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div>
+              <label for="edit-cmd-name" class="block text-xs font-bold text-slate-700 mb-1">Full Region Name *</label>
+              <input id="edit-cmd-name" type="text" required value="${escapeHtml(item.name)}" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+            </div>
+            <div>
+              <label for="edit-cmd-leader" class="block text-xs font-bold text-slate-700 mb-1">Regional Director / Commander *</label>
+              <input id="edit-cmd-leader" type="text" required value="${escapeHtml(currentLeader)}" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+            </div>
+            <div>
+              <label for="edit-cmd-desc" class="block text-xs font-bold text-slate-700 mb-1">Description</label>
+              <textarea id="edit-cmd-desc" rows="3" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs">${escapeHtml(item.description || '')}</textarea>
+            </div>
+          ` : `
+            <div>
+              <label for="edit-cmd-name" class="block text-xs font-bold text-slate-700 mb-1">Command Name *</label>
+              <input id="edit-cmd-name" type="text" required value="${escapeHtml(item.name)}" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+            </div>
+            <div>
+              <label for="edit-cmd-leader" class="block text-xs font-bold text-slate-700 mb-1">Command Lead / Commander *</label>
+              <input id="edit-cmd-leader" type="text" required value="${escapeHtml(currentLeader)}" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+            </div>
+            <div>
+              <label for="edit-cmd-desc" class="block text-xs font-bold text-slate-700 mb-1">Mandate / Description</label>
+              <textarea id="edit-cmd-desc" rows="3" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs">${escapeHtml(item.mandate || '')}</textarea>
+            </div>
+          `}
+
+          <div>
+            <label for="edit-cmd-fb" class="block text-xs font-bold text-slate-700 mb-1">Official Facebook Page Link (optional)</label>
+            <input id="edit-cmd-fb" type="text" value="${escapeHtml(item.fbUrl || '')}" placeholder="facebook.com/yourpage (leave blank to hide button)" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+            <p class="text-[11px] text-slate-500 mt-1">Automatically adds <code class="px-1 py-0.5 rounded bg-slate-100">https://</code> if omitted. Unsafe or local file paths are blocked.</p>
+          </div>
+        </form>
+      `;
+
+      const footerHtml = `
+        <button type="submit" form="edit-cmd-profile-form" class="px-4 py-2 rounded-lg text-xs font-bold text-white hover:opacity-90" style="background-color:${THEME_COLORS.org}">Save Changes</button>
+        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">Cancel</button>
+      `;
+      openModal(isRegion ? `Edit Region Profile — ${item.code}` : `Edit Command Profile — ${item.name}`, bodyHtml, footerHtml);
+    }
+
+    function updateEditProfilePhotoPreview(photoUrl, statusText, isError = false) {
+      const previewEl = document.getElementById('edit-cmd-photo-preview');
+      const statusEl = document.getElementById('edit-cmd-photo-status');
+      const leaderEl = document.getElementById('edit-cmd-leader');
+      const leaderName = (leaderEl && leaderEl.value.trim()) || 'CT';
+      const accent = editProfilePhotoState.targetType === 'region' ? THEME_COLORS.regional : THEME_COLORS.special;
+      if (previewEl) previewEl.innerHTML = renderAvatar(leaderName, photoUrl, 'w-20 h-20 text-xl', accent);
+      if (statusEl) {
+        statusEl.textContent = statusText;
+        statusEl.className = `text-[11px] ${isError ? 'text-amber-800 font-semibold' : 'text-slate-500'}`;
+      }
+    }
+
+    async function handleEditProfilePhotoFile(inputEl) {
+      const file = inputEl && inputEl.files && inputEl.files[0];
+      if (!file) return;
+      const allowedTypes = ['image/png', 'image/jpeg', 'image/webp'];
+      if (!allowedTypes.includes(file.type)) {
+        showToast('Please select a PNG, JPG, or WebP portrait image.', 'alert');
+        inputEl.value = '';
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        showToast('Portrait exceeds 5 MB. Please choose a smaller image.', 'alert');
+        inputEl.value = '';
+        return;
+      }
+      try {
+        const optimized = await optimizePortraitFile(file);
+        editProfilePhotoState.mode = 'upload';
+        editProfilePhotoState.dataUrl = optimized;
+        const urlEl = document.getElementById('edit-cmd-photo-url');
+        if (urlEl) urlEl.value = '';
+        updateEditProfilePhotoPreview(optimized, 'New photo uploaded (click Save Changes to apply)');
+      } catch (err) {
+        showToast(err && err.message ? err.message : 'Unable to process image.', 'alert');
+      } finally {
+        inputEl.value = '';
+      }
+    }
+
+    function clearEditProfilePhoto() {
+      editProfilePhotoState.mode = 'clear';
+      editProfilePhotoState.dataUrl = '';
+      const fileEl = document.getElementById('edit-cmd-photo-file');
+      const urlEl = document.getElementById('edit-cmd-photo-url');
+      if (fileEl) fileEl.value = '';
+      if (urlEl) urlEl.value = '';
+      updateEditProfilePhotoPreview('', 'Photo will be cleared on save');
+    }
+
+    function handleEditProfilePhotoUrlInput(rawVal) {
+      const trimmed = String(rawVal || '').trim();
+      if (!trimmed) {
+        if (editProfilePhotoState.initialPhotoUrl && editProfilePhotoState.initialPhotoUrl.startsWith('data:') && editProfilePhotoState.mode !== 'clear') {
+          editProfilePhotoState.mode = 'keep';
+          editProfilePhotoState.dataUrl = editProfilePhotoState.initialPhotoUrl;
+          updateEditProfilePhotoPreview(editProfilePhotoState.initialPhotoUrl, 'Current uploaded portrait');
+        } else {
+          editProfilePhotoState.mode = 'clear';
+          editProfilePhotoState.dataUrl = '';
+          updateEditProfilePhotoPreview('', 'No photo URL set (showing initials)');
+        }
+        return;
+      }
+      const res = validatePhotoUrl(trimmed);
+      editProfilePhotoState.mode = 'url';
+      editProfilePhotoState.dataUrl = trimmed;
+      if (res.valid) {
+        updateEditProfilePhotoPreview(res.normalized, 'Previewing HTTPS photo URL');
+      } else {
+        updateEditProfilePhotoPreview('', res.error, true);
+      }
+    }
+
+    function handleSaveCommandProfileEdit(e) {
+      e.preventDefault();
+      const { targetType, targetId, mode, initialPhotoUrl, dataUrl } = editProfilePhotoState;
+      const isRegion = targetType === 'region';
+      const item = isRegion
+        ? state.regions.find(r => r.id === targetId)
+        : state.specialCommands.find(sc => sc.id === targetId);
+      if (!item) return;
+
+      const name = document.getElementById('edit-cmd-name').value.trim();
+      const leader = document.getElementById('edit-cmd-leader').value.trim();
+      const desc = document.getElementById('edit-cmd-desc').value.trim();
+      const rawFb = document.getElementById('edit-cmd-fb').value.trim();
+      const rawPhotoUrl = (document.getElementById('edit-cmd-photo-url').value || '').trim();
+
+      if (!name || !leader) {
+        showToast('Name and leadership fields are required.', 'alert');
+        return;
+      }
+
+      const fbRes = normalizeAndValidateUrl(rawFb);
+      if (!fbRes.valid) {
+        showToast(fbRes.error, 'alert');
+        return;
+      }
+
+      let finalPhotoUrl = initialPhotoUrl;
+      if (mode === 'clear') {
+        finalPhotoUrl = '';
+      } else if (mode === 'upload') {
+        finalPhotoUrl = dataUrl;
+      } else if (mode === 'url') {
+        const photoRes = validatePhotoUrl(rawPhotoUrl);
+        if (!photoRes.valid) {
+          showToast(photoRes.error, 'alert');
+          return;
+        }
+        finalPhotoUrl = photoRes.normalized;
+      }
+
+      let code = '';
+      let group = '';
+      if (isRegion) {
+        code = document.getElementById('edit-cmd-code').value.trim();
+        group = document.getElementById('edit-cmd-group').value;
+        if (!code) {
+          showToast('Region code is required.', 'alert');
+          return;
+        }
+        if (state.regions.some(r => r.id !== targetId && r.code.toLowerCase() === code.toLowerCase())) {
+          showToast(`Another region already uses the code "${code}".`, 'alert');
+          return;
+        }
+      } else if (state.specialCommands.some(sc => sc.id !== targetId && sc.name.toLowerCase() === name.toLowerCase())) {
+        showToast(`Another special command is already named "${name}".`, 'alert');
+        return;
+      }
+
+      // Snapshot for safe rollback if localStorage quota fails
+      const itemBackup = { ...item };
+      let linkedNode = getOrgNodeForRef(isRegion ? 'regional' : 'special', targetId);
+      const nodeBackup = linkedNode ? { ...linkedNode } : null;
+      let createdNode = false;
+
+      if (isRegion) {
+        item.code = code;
+        item.group = REGION_GROUPS.includes(group) ? group : 'Luzon';
+        item.name = name;
+        item.director = leader;
+        item.description = desc;
+        item.fbUrl = fbRes.normalized;
+        item.photoUrl = finalPhotoUrl;
+      } else {
+        item.name = name;
+        item.commander = leader;
+        item.mandate = desc;
+        item.fbUrl = fbRes.normalized;
+        item.photoUrl = finalPhotoUrl;
+      }
+
+      if (linkedNode) {
+        linkedNode.name = leader;
+        linkedNode.role = isRegion ? `Regional Director — ${code}` : `Commander — ${name}`;
+        linkedNode.photoUrl = finalPhotoUrl;
+      } else {
+        const parentId = getDefaultCommandParentId();
+        const level = isRegion ? 'regional_directors' : 'special_command_commanders';
+        const sameTierCount = state.orgNodes.filter(n => normalizeOrgLevel(n.level) === level).length;
+        linkedNode = {
+          id: `NODE-${targetId}`,
+          parentId,
+          name: leader,
+          role: isRegion ? `Regional Director — ${code}` : `Commander — ${name}`,
+          level,
+          displayOrder: sameTierCount + 1,
+          refType: isRegion ? 'regional' : 'special',
+          refId: targetId,
+          photoUrl: finalPhotoUrl,
+          staff: []
+        };
+        state.orgNodes.push(linkedNode);
+        createdNode = true;
+      }
+
+      if (!saveState()) {
+        Object.assign(item, itemBackup);
+        if (createdNode) state.orgNodes.pop();
+        else if (linkedNode && nodeBackup) Object.assign(linkedNode, nodeBackup);
+        return;
+      }
+
+      closeModal();
+      renderApp();
+      showToast(`Saved profile for ${isRegion ? item.code : item.name} and synced with Org Chart.`);
+    }
+
+    // Safe delete confirmation modal for Regions & Special Commands
+    function openDeleteCommandModal(type, id) {
+      const isRegion = type === 'region';
+      const item = isRegion
+        ? state.regions.find(r => r.id === id)
+        : state.specialCommands.find(sc => sc.id === id);
+      if (!item) return;
+
+      const label = isRegion ? `${item.code} — ${item.name}` : item.name;
+      const linkedNodes = state.orgNodes.filter(n => n.refType === (isRegion ? 'regional' : 'special') && n.refId === id);
+      const linkedNodeIds = new Set(linkedNodes.map(n => n.id));
+      const directReports = state.orgNodes.filter(n => linkedNodeIds.has(n.parentId));
+      const relatedPosts = state.posts.filter(p => isRegion ? p.regionId === id : p.specialCommandId === id);
+
+      const fallbackNode = linkedNodes[0] && linkedNodes[0].parentId
+        ? state.orgNodes.find(n => n.id === linkedNodes[0].parentId)
+        : state.orgNodes.find(n => n.id === getDefaultCommandParentId());
+
+      const bodyHtml = `
+        <div class="space-y-3 text-sm text-slate-700">
+          <p>Are you sure you want to delete <strong>${escapeHtml(label)}</strong>?</p>
+          <div class="p-3.5 rounded-xl bg-amber-50 border border-warm-token text-xs text-slate-800 space-y-1.5">
+            <div>&bull; Removes this ${isRegion ? 'region' : 'special command'} from public directories and dropdown filters.</div>
+            <div>&bull; Removes ${linkedNodes.length} linked Organizational Structure node(s)${directReports.length > 0 ? ` and reassigns <strong>${directReports.length}</strong> subordinate unit(s) upward to <strong>${escapeHtml(fallbackNode ? fallbackNode.role : 'top level')}</strong>` : ''}.</div>
+            <div>&bull; Keeps all <strong>${relatedPosts.length}</strong> existing post(s) intact in the Searchable Archive.</div>
+          </div>
+        </div>
+      `;
+
+      const footerHtml = `
+        <button type="button" onclick="confirmDeleteCommand('${type}', '${escapeHtml(id)}')" class="px-4 py-2 rounded-lg text-xs font-bold text-white hover:opacity-90" style="background-color:${THEME_COLORS.alert}">
+          Delete ${isRegion ? 'Region' : 'Command'}
+        </button>
+        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">Cancel</button>
+      `;
+      openModal(`Confirm Delete — ${isRegion ? item.code : item.name}`, bodyHtml, footerHtml);
+    }
+
+    function confirmDeleteCommand(type, id) {
+      const isRegion = type === 'region';
+      const target = isRegion
+        ? state.regions.find(r => r.id === id)
+        : state.specialCommands.find(sc => sc.id === id);
+      if (!target) {
+        closeModal();
+        return;
+      }
+
+      const refType = isRegion ? 'regional' : 'special';
+      const linkedNodes = state.orgNodes.filter(n => n.refType === refType && n.refId === id);
+      const removedNodeIds = new Set(linkedNodes.map(n => n.id));
+      const safeDefaultParent = state.orgNodes.find(n => !removedNodeIds.has(n.id) && n.id === 'EXEC-CMD')?.id
+        || state.orgNodes.find(n => !removedNodeIds.has(n.id) && n.id === 'EXEC-DG')?.id
+        || null;
+
+      // Reassign any direct sub-units upward before removing linked nodes
+      state.orgNodes.forEach(n => {
+        if (removedNodeIds.has(n.parentId)) {
+          const deadParent = linkedNodes.find(ln => ln.id === n.parentId);
+          const candidate = deadParent && deadParent.parentId && !removedNodeIds.has(deadParent.parentId)
+            ? deadParent.parentId
+            : safeDefaultParent;
+          n.parentId = candidate;
+        }
+      });
+
+      state.orgNodes = state.orgNodes.filter(n => !removedNodeIds.has(n.id));
+      removedNodeIds.forEach(nid => {
+        orgExpanded.delete(nid);
+        orgExpandedStaff.delete(nid);
+        adminOpenStaffNodes.delete(nid);
+      });
+
+      const keptPostsCount = state.posts.filter(p => isRegion ? p.regionId === id : p.specialCommandId === id).length;
+
+      if (isRegion) {
+        state.regions = state.regions.filter(r => r.id !== id);
+        if (selectedRegionId === id) {
+          selectedRegionId = state.regions[0] ? state.regions[0].id : '';
+        }
+        if (archiveFilters.regionId === id) archiveFilters.regionId = 'all';
+      } else {
+        state.specialCommands = state.specialCommands.filter(sc => sc.id !== id);
+        if (selectedSpecialId === id) {
+          selectedSpecialId = state.specialCommands[0] ? state.specialCommands[0].id : '';
+        }
+        if (archiveFilters.specialCommandId === id) archiveFilters.specialCommandId = 'all';
+      }
+
+      saveState();
+      closeModal();
+      renderApp();
+      showToast(`Deleted "${isRegion ? target.code : target.name}" and its Org Chart node. ${keptPostsCount} post(s) preserved in Archive.`, 'info');
+    }
+
+    function renderAdminCommandsListHtml(filteredItems) {
+      const isRegions = adminCommandsSubtab === 'regions';
+      if (filteredItems.length === 0) {
+        return `
+          <div class="p-6 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-center text-xs text-slate-500">
+            No ${isRegions ? 'regions' : 'special commands'} match your current filter/search.
+          </div>
+        `;
+      }
+
+      return `
+        <div class="space-y-3 max-h-[640px] overflow-y-auto pr-1">
+          ${filteredItems.map(item => {
+            const type = isRegions ? 'region' : 'special';
+            const linkedNode = getOrgNodeForRef(isRegions ? 'regional' : 'special', item.id);
+            const photoUrl = (linkedNode && linkedNode.photoUrl) || item.photoUrl || '';
+            const leaderName = (linkedNode && linkedNode.name) || (isRegions ? item.director : item.commander) || '';
+            const accent = isRegions ? THEME_COLORS.regional : THEME_COLORS.special;
+            const fbHref = safeExternalUrl(item.fbUrl);
+            const postCount = state.posts.filter(p => isRegions ? p.regionId === item.id : p.specialCommandId === item.id).length;
+            const desc = isRegions ? item.description : item.mandate;
+            const jumpAction = isRegions
+              ? `selectedRegionId='${escapeHtml(item.id)}'; navigateTo('regional');`
+              : `selectedSpecialId='${escapeHtml(item.id)}'; navigateTo('special-commands');`;
+
+            return `
+              <article class="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                  <div class="flex items-start gap-3 min-w-0 flex-1">
+                    ${renderAvatar(leaderName || (isRegions ? item.code : item.name), photoUrl, 'w-12 h-12 text-xs', accent)}
+                    <div class="min-w-0 flex-1">
+                      <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                        ${isRegions ? `
+                          <span class="px-2 py-0.5 rounded text-[10px] font-bold text-white" style="background-color:${accent}">${escapeHtml(item.code)}</span>
+                          <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-semibold">${escapeHtml(item.group)}</span>
+                        ` : `
+                          <span class="px-2 py-0.5 rounded text-[10px] font-bold text-white" style="background-color:${accent}">Special Command</span>
+                        `}
+                        <span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600 text-[10px] font-semibold">${postCount} Post${postCount === 1 ? '' : 's'}</span>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-semibold ${fbHref ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-slate-200/70 text-slate-500'}">
+                          ${fbHref ? 'FB Linked' : 'No FB Link'}
+                        </span>
+                      </div>
+                      <h3 class="font-bold text-slate-900 text-sm leading-snug">${escapeHtml(item.name)}</h3>
+                      <div class="text-xs font-semibold text-slate-700 mt-0.5">${isRegions ? 'Director' : 'Lead'}: ${escapeHtml(leaderName)}</div>
+                      ${desc ? `<p class="text-[11px] text-slate-600 mt-1 line-clamp-2">${escapeHtml(desc)}</p>` : ''}
+                      <div class="text-[10px] text-slate-500 mt-1">
+                        ${linkedNode ? `Synced with Org Chart &bull; Tier ${getTierRank(linkedNode.level)} (${(linkedNode.staff || []).length} staff)` : 'Not linked to Org Chart (save Edit Profile to sync)'}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-200/80">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" onclick="openEditCommandProfileModal('${type}', '${escapeHtml(item.id)}')" class="px-3 py-1.5 rounded-lg text-white text-[11px] font-bold hover:opacity-90" style="background-color:${THEME_COLORS.org}">
+                      Edit Profile
+                    </button>
+                    <label class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-[11px] font-semibold cursor-pointer hover:bg-slate-100">
+                      Photo
+                      <input type="file" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="updateCommandPhoto('${type}', '${escapeHtml(item.id)}', this)" />
+                    </label>
+                    ${photoUrl ? `<button type="button" onclick="clearCommandPhoto('${type}', '${escapeHtml(item.id)}')" class="px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-[11px] font-semibold">Clear Photo</button>` : ''}
+                    <button type="button" onclick="${jumpAction}" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-[11px] font-semibold hover:bg-slate-100">
+                      View Public
+                    </button>
+                  </div>
+                  <button type="button" onclick="openDeleteCommandModal('${type}', '${escapeHtml(item.id)}')" class="px-2.5 py-1.5 rounded-lg text-white text-[11px] font-bold hover:opacity-90" style="background-color:${THEME_COLORS.alert}">
+                    Delete
+                  </button>
+                </div>
+              </article>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderAdminCommandsTab() {
+      const isRegions = adminCommandsSubtab === 'regions';
+      const filtered = getFilteredAdminCommands();
+      const total = isRegions ? state.regions.length : state.specialCommands.length;
+
+      return `
+        <div class="space-y-5">
+          <!-- Toolbar: Subtab Switcher + Island Filters + Live Search -->
+          <div class="framed-card p-4 shadow-sm space-y-3">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div class="inline-flex rounded-xl border border-warm-token bg-slate-50 p-1 gap-1 w-fit">
+                <button type="button" onclick="setAdminCommandsSubtab('regions')" class="px-4 py-2 rounded-lg text-xs font-bold transition ${isRegions ? 'text-white shadow-sm' : 'text-slate-700 hover:bg-white'}" style="${isRegions ? `background-color:${THEME_COLORS.regional}` : ''}">
+                  Regions (${state.regions.length})
+                </button>
+                <button type="button" onclick="setAdminCommandsSubtab('special')" class="px-4 py-2 rounded-lg text-xs font-bold transition ${!isRegions ? 'text-white shadow-sm' : 'text-slate-700 hover:bg-white'}" style="${!isRegions ? `background-color:${THEME_COLORS.special}` : ''}">
+                  Special Commands (${state.specialCommands.length})
+                </button>
+              </div>
+              <div class="w-full md:w-80">
+                <label for="admin-commands-search" class="sr-only">Search regions or commands</label>
+                <input id="admin-commands-search" type="search" value="${escapeHtml(adminCommandsSearch)}" oninput="onAdminCommandsSearch(this.value)" placeholder="Search ${isRegions ? 'code, name, group, director...' : 'name, lead, mandate...'}" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-slate-900" />
+              </div>
+            </div>
+
+            ${isRegions ? `
+              <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
+                <span class="text-[11px] font-bold text-slate-500 mr-1">Filter by Group:</span>
+                <button type="button" onclick="setAdminRegionGroupFilter('all')" class="px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${adminRegionGroupFilter === 'all' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">
+                  All (${state.regions.length})
+                </button>
+                ${REGION_GROUPS.map(grp => {
+                  const grpCount = state.regions.filter(r => r.group === grp).length;
+                  const active = adminRegionGroupFilter === grp;
+                  return `
+                    <button type="button" onclick="setAdminRegionGroupFilter('${grp}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${active ? 'text-white border-transparent' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}" style="${active ? `background-color:${THEME_COLORS.regional}` : ''}">
+                      ${grp} (${grpCount})
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Left Form: Add New Region or Special Command -->
+            ${isRegions ? `
+              <form onsubmit="handleAddRegion(event)" class="lg:col-span-4 framed-card p-5 shadow-sm space-y-3 h-fit">
+                <div>
+                  <h2 class="font-extrabold text-slate-900 text-base">Add New Region</h2>
+                  <p class="text-[11px] text-slate-500 mt-0.5">Creates a regional profile and a synced Tier 4 node in the Org Chart.</p>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label for="cms-reg-code" class="block text-xs font-bold text-slate-700 mb-1">Region Code *</label>
+                    <input id="cms-reg-code" type="text" required placeholder="e.g., Region 14" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+                  </div>
+                  <div>
+                    <label for="cms-reg-group" class="block text-xs font-bold text-slate-700 mb-1">Island Group *</label>
+                    <select id="cms-reg-group" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white">
+                      ${REGION_GROUPS.map(g => `<option value="${g}">${g}</option>`).join('')}
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label for="cms-reg-name" class="block text-xs font-bold text-slate-700 mb-1">Full Region Name *</label>
+                  <input id="cms-reg-name" type="text" required placeholder="e.g., Extended Highland Region" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+                </div>
+                <div>
+                  <label for="cms-reg-director" class="block text-xs font-bold text-slate-700 mb-1">Regional Director *</label>
+                  <input id="cms-reg-director" type="text" required oninput="updateNewCommandPhotoPreview('region')" placeholder="e.g., RD JUAN DELA CRUZ" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+                </div>
+                <div>
+                  <label for="cms-reg-desc" class="block text-xs font-bold text-slate-700 mb-1">Description</label>
+                  <textarea id="cms-reg-desc" rows="2" placeholder="Regional mandate and core focus areas..." class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"></textarea>
+                </div>
+                <div>
+                  <label for="cms-reg-fb" class="block text-xs font-bold text-slate-700 mb-1">Facebook Page Link (optional)</label>
+                  <input id="cms-reg-fb" type="text" placeholder="facebook.com/region-page" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                  <div class="text-xs font-bold text-slate-700">Profile Photo (optional)</div>
+                  <div class="flex items-center gap-3">
+                    <div id="cms-reg-photo-preview" class="shrink-0">
+                      ${renderAvatar('RG', pendingRegionPhotoDataUrl, 'w-12 h-12 text-xs', THEME_COLORS.regional)}
+                    </div>
+                    <div class="space-y-1 flex-1 min-w-0">
+                      <div class="flex flex-wrap gap-1.5">
+                        <label class="px-2.5 py-1 rounded bg-white border border-slate-300 text-[11px] font-semibold cursor-pointer hover:bg-slate-100">
+                          Upload
+                          <input id="cms-reg-photo-file" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="handleNewCommandPhotoSelect('region', this)" />
+                        </label>
+                        <button type="button" onclick="clearNewCommandPhoto('region')" class="px-2 py-1 rounded bg-slate-200 hover:bg-slate-300 text-[11px] font-semibold">Clear</button>
+                      </div>
+                      <div id="cms-reg-photo-status" class="text-[11px] text-slate-500 leading-snug">${pendingRegionPhotoDataUrl ? 'Uploaded photo ready' : 'No photo attached (initials shown)'}</div>
+                    </div>
+                  </div>
+                  <input id="cms-reg-photo-url" type="text" oninput="pendingRegionPhotoDataUrl=''; updateNewCommandPhotoPreview('region')" placeholder="Or HTTPS photo URL (https://...)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-[11px] bg-white" />
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-lg text-xs font-bold text-white hover:opacity-90" style="background-color:${THEME_COLORS.regional}">+ Add Region</button>
+              </form>
+            ` : `
+              <form onsubmit="handleAddSpecialCommand(event)" class="lg:col-span-4 framed-card p-5 shadow-sm space-y-3 h-fit">
+                <div>
+                  <h2 class="font-extrabold text-slate-900 text-base">Add New Special Command</h2>
+                  <p class="text-[11px] text-slate-500 mt-0.5">Creates a special command profile and a synced Tier 5 node in the Org Chart.</p>
+                </div>
+                <div>
+                  <label for="cms-sc-name" class="block text-xs font-bold text-slate-700 mb-1">Command Name *</label>
+                  <input id="cms-sc-name" type="text" required placeholder="e.g., CLEAN ENERGY TRANSITION" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+                </div>
+                <div>
+                  <label for="cms-sc-commander" class="block text-xs font-bold text-slate-700 mb-1">Command Lead / Commander *</label>
+                  <input id="cms-sc-commander" type="text" required oninput="updateNewCommandPhotoPreview('special')" placeholder="e.g., ENGR. MARIA SANTOS" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+                </div>
+                <div>
+                  <label for="cms-sc-mandate" class="block text-xs font-bold text-slate-700 mb-1">Mandate / Description</label>
+                  <textarea id="cms-sc-mandate" rows="3" placeholder="Core responsibilities and operational mandate..." class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"></textarea>
+                </div>
+                <div>
+                  <label for="cms-sc-fb" class="block text-xs font-bold text-slate-700 mb-1">Facebook Page Link (optional)</label>
+                  <input id="cms-sc-fb" type="text" placeholder="facebook.com/command-page" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                  <div class="text-xs font-bold text-slate-700">Profile Photo (optional)</div>
+                  <div class="flex items-center gap-3">
+                    <div id="cms-sc-photo-preview" class="shrink-0">
+                      ${renderAvatar('SC', pendingSpecialPhotoDataUrl, 'w-12 h-12 text-xs', THEME_COLORS.special)}
+                    </div>
+                    <div class="space-y-1 flex-1 min-w-0">
+                      <div class="flex flex-wrap gap-1.5">
+                        <label class="px-2.5 py-1 rounded bg-white border border-slate-300 text-[11px] font-semibold cursor-pointer hover:bg-slate-100">
+                          Upload
+                          <input id="cms-sc-photo-file" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="handleNewCommandPhotoSelect('special', this)" />
+                        </label>
+                        <button type="button" onclick="clearNewCommandPhoto('special')" class="px-2 py-1 rounded bg-slate-200 hover:bg-slate-300 text-[11px] font-semibold">Clear</button>
+                      </div>
+                      <div id="cms-sc-photo-status" class="text-[11px] text-slate-500 leading-snug">${pendingSpecialPhotoDataUrl ? 'Uploaded photo ready' : 'No photo attached (initials shown)'}</div>
+                    </div>
+                  </div>
+                  <input id="cms-sc-photo-url" type="text" oninput="pendingSpecialPhotoDataUrl=''; updateNewCommandPhotoPreview('special')" placeholder="Or HTTPS photo URL (https://...)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-[11px] bg-white" />
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-lg text-xs font-bold text-white hover:opacity-90" style="background-color:${THEME_COLORS.special}">+ Add Special Command</button>
+              </form>
+            `}
+
+            <!-- Right Cards List -->
+            <div class="lg:col-span-8 framed-card p-5 shadow-sm space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="font-extrabold text-slate-900 text-base">${isRegions ? 'Regional Commands Directory' : 'Special Commands Directory'}</h2>
+                <span id="admin-commands-count" class="text-xs font-semibold text-slate-500">Showing ${filtered.length} of ${total} ${isRegions ? 'region(s)' : 'command(s)'}</span>
+              </div>
+              <div id="admin-commands-list-wrap">
+                ${renderAdminCommandsListHtml(filtered)}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleCmsPostScopeFields() {
+      const catEl = document.getElementById('cms-post-cat');
+      const regWrap = document.getElementById('cms-post-region-wrap');
+      const scWrap = document.getElementById('cms-post-special-wrap');
+      if (!catEl || !regWrap || !scWrap) return;
+      regWrap.classList.toggle('hidden', catEl.value !== 'regional');
+      scWrap.classList.toggle('hidden', catEl.value !== 'special-commands');
     }
 
     async function handlePostPhotoFileSelect(inputEl) {
@@ -2916,8 +4186,8 @@
       const newPost = {
         id: 'POST-' + Date.now(),
         category,
-        regionId,
-        specialCommandId,
+        regionId: regionId || null,
+        specialCommandId: specialCommandId || null,
         title,
         summary,
         body,
@@ -3114,6 +4384,7 @@
       node.level = newLevel;
       node.parentId = getTierRank(newLevel) === 1 ? null : (parentNode ? parentNode.id : null);
 
+      // Bidirectional sync with Regions & Special Commands
       if (node.refType === 'regional' && node.refId) {
         const reg = state.regions.find(r => r.id === node.refId);
         if (reg) reg.director = newName;
@@ -3145,10 +4416,18 @@
       const node = state.orgNodes.find(n => n.id === nodeId);
       if (!node) return;
       const prevPhoto = node.photoUrl;
+      const linkedReg = node.refType === 'regional' && node.refId ? state.regions.find(r => r.id === node.refId) : null;
+      const linkedSc = node.refType === 'special' && node.refId ? state.specialCommands.find(c => c.id === node.refId) : null;
+      const prevLinkedPhoto = linkedReg ? linkedReg.photoUrl : (linkedSc ? linkedSc.photoUrl : '');
       try {
-        node.photoUrl = await optimizePortraitFile(file);
+        const optimized = await optimizePortraitFile(file);
+        node.photoUrl = optimized;
+        if (linkedReg) linkedReg.photoUrl = optimized;
+        if (linkedSc) linkedSc.photoUrl = optimized;
         if (!saveState()) {
           node.photoUrl = prevPhoto;
+          if (linkedReg) linkedReg.photoUrl = prevLinkedPhoto;
+          if (linkedSc) linkedSc.photoUrl = prevLinkedPhoto;
           return;
         }
         renderApp();
@@ -3164,6 +4443,13 @@
       const node = state.orgNodes.find(n => n.id === nodeId);
       if (!node) return;
       node.photoUrl = '';
+      if (node.refType === 'regional' && node.refId) {
+        const reg = state.regions.find(r => r.id === node.refId);
+        if (reg) reg.photoUrl = '';
+      } else if (node.refType === 'special' && node.refId) {
+        const sc = state.specialCommands.find(c => c.id === node.refId);
+        if (sc) sc.photoUrl = '';
+      }
       saveState();
       renderApp();
       showToast(`Portrait cleared for ${node.name}.`, 'info');
@@ -3176,6 +4462,17 @@
       }
       const target = state.orgNodes.find(n => n.id === nodeId);
       if (!target) return;
+
+      // Keep Regions / Special Commands and Org Chart strictly synced via confirmation modal
+      if (target.refType === 'regional' && target.refId && state.regions.some(r => r.id === target.refId)) {
+        openDeleteCommandModal('region', target.refId);
+        return;
+      }
+      if (target.refType === 'special' && target.refId && state.specialCommands.some(sc => sc.id === target.refId)) {
+        openDeleteCommandModal('special', target.refId);
+        return;
+      }
+
       const fallbackParent = target.parentId || 'EXEC-DG';
       state.orgNodes.forEach(n => {
         if (n.parentId === nodeId) n.parentId = fallbackParent;
@@ -3562,7 +4859,7 @@
         return;
       }
       if (/^[a-zA-Z]:\\/.test(val) || /^file:\/\//i.test(val)) {
-        showToast('Local computer paths (C:\\... or file://) are blocked by browsers. Use Upload Logo File instead, or move the image beside index.html and enter ./filename.jpg.', 'alert');
+        showToast('Local computer paths (C:\\... or file://) are blocked by browsers. Use Upload Logo File instead, or move the image beside index.html and enter ./filename.png.', 'alert');
         return;
       }
       if (/^(javascript|vbscript):/i.test(val) || /^data:text\/html/i.test(val)) {
@@ -3661,7 +4958,7 @@
     function openResetDemoDataModal() {
       openModal(
         'Reset Demo Data',
-        '<p class="text-sm text-slate-700">This will clear custom posts, uploaded images, org node additions, feedback logs, and branding edits stored in this browser, restoring the initial Task Force seed dataset.</p>',
+        '<p class="text-sm text-slate-700">This will clear custom posts, regions, special commands, uploaded images, org node additions, feedback logs, and branding edits stored in this browser, restoring the initial Task Force seed dataset.</p>',
         `
           <button type="button" onclick="confirmResetDemoData()" class="px-4 py-2 rounded-lg text-xs font-bold text-white" style="background-color:${THEME_COLORS.alert}">Reset All Data</button>
           <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">Cancel</button>
@@ -3678,6 +4975,13 @@
       adminOpenStaffNodes = new Set();
       adminOrgTierFilter = 'all';
       pendingPostPhotoDataUrl = '';
+      pendingRegionPhotoDataUrl = '';
+      pendingSpecialPhotoDataUrl = '';
+      adminCommandsSubtab = 'regions';
+      adminRegionGroupFilter = 'all';
+      adminCommandsSearch = '';
+      selectedRegionId = state.regions.some(r => r.id === 'NCR') ? 'NCR' : (state.regions[0] ? state.regions[0].id : '');
+      selectedSpecialId = state.specialCommands[0] ? state.specialCommands[0].id : '';
       lastFeedbackReceipt = null;
       saveState();
       updateSiteLogos();
@@ -3697,7 +5001,7 @@
                 </div>
                 <div>
                   <h1 class="font-display text-2xl font-bold text-slate-900">Single-Admin CMS</h1>
-                  <p class="text-xs text-slate-500 mt-1">Sign in to manage postings, leadership portraits, issuances, and site branding.</p>
+                  <p class="text-xs text-slate-500 mt-1">Sign in to manage postings, regions, special commands, leadership portraits, issuances, and site branding.</p>
                 </div>
               </div>
               <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-600 text-center">
@@ -3721,6 +5025,7 @@
 
       const tabs = [
         { id: 'posts', label: 'Postings Composer' },
+        { id: 'commands', label: `Regions & Commands (${state.regions.length + state.specialCommands.length})` },
         { id: 'org', label: 'Org Chart & Photos' },
         { id: 'issuances', label: 'Issuances' },
         { id: 'branding', label: 'Site Logo & Photos' },
@@ -3766,13 +5071,13 @@
                 <div id="cms-post-region-wrap" class="hidden">
                   <label for="cms-post-region" class="block text-xs font-bold text-slate-700 mb-1">Tag Region</label>
                   <select id="cms-post-region" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white">
-                    ${state.regions.map(r => `<option value="${r.id}">${escapeHtml(r.code)} — ${escapeHtml(r.name)}</option>`).join('')}
+                    ${state.regions.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.code)} — ${escapeHtml(r.name)}</option>`).join('')}
                   </select>
                 </div>
                 <div id="cms-post-special-wrap" class="hidden">
                   <label for="cms-post-special" class="block text-xs font-bold text-slate-700 mb-1">Tag Special Command</label>
                   <select id="cms-post-special" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white">
-                    ${state.specialCommands.map(sc => `<option value="${sc.id}">${escapeHtml(sc.name)}</option>`).join('')}
+                    ${state.specialCommands.map(sc => `<option value="${escapeHtml(sc.id)}">${escapeHtml(sc.name)}</option>`).join('')}
                   </select>
                 </div>
                 <div>
@@ -3862,6 +5167,8 @@
             </div>
           ` : ''}
 
+          ${adminTab === 'commands' ? renderAdminCommandsTab() : ''}
+
           ${adminTab === 'org' ? (() => {
             const orderedNodes = sortOrgNodesByHierarchy(state.orgNodes);
             const filteredNodes = adminOrgTierFilter === 'all'
@@ -3932,6 +5239,7 @@
                     const parent = n.parentId ? state.orgNodes.find(p => p.id === n.parentId) : null;
                     const staffCount = Array.isArray(n.staff) ? n.staff.length : 0;
                     const isStaffOpen = adminOpenStaffNodes.has(n.id);
+                    const isLinked = (n.refType === 'regional' && n.refId) || (n.refType === 'special' && n.refId);
                     return `
                       <div id="admin-org-card-${n.id}" class="p-3.5 rounded-xl border border-slate-200 bg-slate-50">
                         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -3941,6 +5249,7 @@
                               <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
                                 <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase tracking-wider text-white shrink-0" style="background-color:${tier.color}">Tier ${tier.rank}</span>
                                 <span class="font-bold text-slate-900 text-xs truncate">${escapeHtml(n.name)}</span>
+                                ${isLinked ? `<span class="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 text-[9px] font-bold shrink-0">Synced</span>` : ''}
                               </div>
                               <div class="text-[11px] text-slate-600 truncate">${escapeHtml(n.role)}</div>
                               <div class="text-[10px] text-slate-500 truncate">
@@ -4119,7 +5428,7 @@
                   </div>
                   <div>
                     <label for="cms-logo-path" class="block text-xs font-bold text-slate-700 mb-1">Relative File Path or Hosted Logo URL (optional)</label>
-                    <input id="cms-logo-path" type="text" placeholder="./Copy of REVISED ORG CHART 2.4.jpg or https://..." value="${state.siteLogoUrl && !state.siteLogoUrl.startsWith('data:') ? escapeHtml(state.siteLogoUrl) : ''}" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                    <input id="cms-logo-path" type="text" placeholder="./Copy of REVISED ORG CHART 2.4.png or https://..." value="${state.siteLogoUrl && !state.siteLogoUrl.startsWith('data:') ? escapeHtml(state.siteLogoUrl) : ''}" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-slate-900" />
                     <p class="text-[11px] text-slate-500 mt-1.5">
                       For static hosting, place your logo beside <code class="px-1 py-0.5 rounded bg-slate-100">index.html</code> and enter <code class="px-1 py-0.5 rounded bg-slate-100">./your-logo.png</code>, or paste an <code class="px-1 py-0.5 rounded bg-slate-100">https://</code> link. Local desktop paths (<code class="px-1 py-0.5 rounded bg-slate-100">C:\...</code>) cannot be loaded by browsers—use the upload button instead.
                     </p>
@@ -4229,6 +5538,7 @@
       if (!main) return;
       try {
         updateActiveNav();
+        updateDynamicChrome();
         let html = '';
         switch (currentRoute) {
           case 'national-news': html = renderNationalNewsPage(); break;
@@ -4298,6 +5608,7 @@
       try {
         bindStaticEvents();
         updateSiteLogos();
+        updateDynamicChrome();
         renderApp();
       } catch (err) {
         console.error('Initialization failed:', err);
