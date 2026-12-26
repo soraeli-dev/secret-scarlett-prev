@@ -714,168 +714,10 @@
     }
 
     function buildDefaultState() {
-      const regions = [
-        { id: 'CAR', code: 'CAR', name: 'Cordillera Administrative Region', group: 'Luzon', director: 'RD DR MIGUEL MOLDERO', description: 'Highland watershed protection, forest conservation, and community resilience operations across the Cordillera.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
-        { id: 'NCR', code: 'NCR', name: 'National Capital Region', group: 'Luzon', director: 'RD MAGEN CHUA CANTOR', description: 'Urban climate adaptation, air quality initiatives, and metropolitan disaster preparedness coordination.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
-        { id: 'R1', code: 'Region 1', name: 'Ilocos Region', group: 'Luzon', director: 'RD RET COL EDGAR REYNANTE', description: 'Coastal resilience, agricultural adaptation, and regional volunteer mobilization in Northwestern Luzon.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
-        { id: 'R2', code: 'Region 2', name: 'Cagayan Valley', group: 'Luzon', director: 'GEN MIGUEL T PUYAO JR', description: 'River basin monitoring, flood mitigation preparedness, and agro-ecological sustainability programs.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
-        { id: 'R3', code: 'Region 3', name: 'Central Luzon', group: 'Luzon', director: 'DR CRIZ GARRIDO', description: 'Integrated water resource stewardship, clean energy advocacy, and municipal climate action support.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
-        { id: 'R4A', code: 'Region 4A', name: 'CALABARZON', group: 'Luzon', director: 'RET COL CEASAR VILLAREIZ', description: 'Industrial safety compliance, lake basin rehabilitation, and multi-sector climate education.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
-        { id: 'R4B', code: 'Region 4B', name: 'MIMAROPA', group: 'Luzon', director: 'COSME BONG MAGRAMO', description: 'Island ecosystem protection, marine biodiversity conservation, and coastal livelihood resilience.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
-        { id: 'R5', code: 'Region 5', name: 'Bicol Region', group: 'Luzon', director: 'RET CMDR GIOVANNI BERGANTIN', description: 'Disaster risk reduction, volcanic and typhoon resilience coordination, and reforestation drives.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
-        { id: 'R6', code: 'Region 6', name: 'Western Visayas', group: 'Visayas', director: 'LT COL AGUSTIN ARCENA', description: 'Coastal restoration, agricultural resilience, and province-wide environmental enforcement support.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
-        { id: 'NIR', code: 'NIR', name: 'Negros Island Region', group: 'Visayas', director: 'RD JUJIN VIDAL', description: 'Bioregional conservation, sustainable land use advocacy, and renewable energy transition partnerships.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
-        { id: 'R7', code: 'Region 7', name: 'Central Visayas', group: 'Visayas', director: 'DR GAMALIEL C ERMAC', description: 'Urban sustainability, coral reef conservation initiatives, and local government climate planning.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
-        { id: 'R8', code: 'Region 8', name: 'Eastern Visayas', group: 'Visayas', director: 'DR SORNA C.RICHARDSON', description: 'Post-disaster build-back-better advocacy, mangrove protection, and community climate literacy.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
-        { id: 'R9', code: 'Region 9', name: 'Zamboanga Peninsula', group: 'Mindanao', director: 'RET CAPT ROBELINE REYES CARPIO', description: 'Peninsular coastal defense, fisheries sustainability, and youth-led environmental campaigns.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
-        { id: 'R10', code: 'Region 10', name: 'Northern Mindanao', group: 'Mindanao', director: 'ENGR WEL TAN COMANDA', description: 'Watershed rehabilitation, green infrastructure advocacy, and upland biodiversity protection.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
-        { id: 'R11', code: 'Region 11', name: 'Davao Region', group: 'Mindanao', director: 'RICHARD DALION ROMERO', description: 'Climate-smart agriculture, solid waste management partnerships, and regional response readiness.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
-        { id: 'R12', code: 'Region 12', name: 'SOCCSKSARGEN', group: 'Mindanao', director: 'ENGR ARIEL LABASANO', description: 'Agricultural watershed conservation, eco-tourism integration, and local resilience councils.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
-        { id: 'R13', code: 'Region 13', name: 'Caraga', group: 'Mindanao', director: 'RET COL MIRANILO MIRANDA', description: 'Responsible resource stewardship, forest corridor protection, and wetland conservation.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
-        { id: 'BARMM', code: 'BARMM', name: 'Bangsamoro Autonomous Region in Muslim Mindanao', group: 'Mindanao', director: 'RD DR ARNOLD FERNANDEZ', description: 'Community-anchored environmental governance, marshland protection, and peace-linked resilience initiatives.', fbUrl: 'https://www.facebook.com/', photoUrl: '' }
-      ];
-
-      const specialCommands = [
-        { id: 'SC1', name: 'AQUATIC', commander: 'DR. MANUEL BUHISAN', mandate: 'Protection of marine, coastal, and freshwater ecosystems across the archipelago.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
-        { id: 'SC2', name: 'CHAPLAINCY', commander: 'DR. BONIFACIO FRANE', mandate: 'Spiritual guidance, ethical stewardship advocacy, and community morale support during operations.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
-        { id: 'SC3', name: 'DISASTER RESPONSE & CLIMATE RESILIENCE', commander: 'GALMA ARCILLA', mandate: 'Rapid climate-related emergency coordination, preparedness drills, and community resilience building.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
-        { id: 'SC4', name: 'ENVIRONMENTAL PROTECTION & ENFORCEMENT', commander: 'CLEF GONADAN', mandate: 'Monitoring, reporting, and coordination on environmental protection standards and compliance.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
-        { id: 'SC5', name: 'INDUSTRIAL ENVIRONMENTAL SAFETY & POLLUTION CONTROL', commander: 'COL. JERITO ADIGUE', mandate: 'Industrial emissions awareness, pollution prevention, and workplace environmental safety.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
-        { id: 'SC6', name: 'GREEN ADAPTATION FOR ROAD SAFETY & SUSTAINABILITY', commander: 'ROY DADEZ', mandate: 'Sustainable transport advocacy, roadside greening, and climate-resilient mobility awareness.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
-        { id: 'SC7', name: 'INTERNATIONAL MEDIA AFFAIRS', commander: 'DR. LUCILA SANCHEZ DE LA CRUZ', mandate: 'Global communications, public diplomacy, and verified climate action storytelling.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
-        { id: 'SC8', name: 'LAND MANAGEMENT', commander: 'ENGR. ANGEL T. PORMALEJO', mandate: 'Responsible land-use advocacy, erosion mitigation, and spatial sustainability planning.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
-        { id: 'SC9', name: 'REFORESTATION & BIODIVERSITY', commander: 'MODESTO BUENDIA', mandate: 'Native tree-growing campaigns, habitat corridors, and biodiversity conservation.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
-        { id: 'SC10', name: 'SCIENCE & TECHNOLOGY FOR ENVIRONMENT', commander: 'DR. RICHARD NIXON GOMEZ', mandate: 'Applied environmental research, data-driven solutions, and green innovation transfer.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
-        { id: 'SC11', name: 'SOCIAL SERVICES & COOPERATIVE', commander: 'RUTH RANCES', mandate: 'Livelihood support, cooperative strengthening, and vulnerable sector climate assistance.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
-        { id: 'SC12', name: 'STATE COUNCILORS', commander: 'BISHOP ROMMEL MARAYA', mandate: 'Advisory council guidance, inter-faith collaboration, and policy alignment support.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
-        { id: 'SC13', name: 'YOUTH', commander: 'DR. REY MAMUAD', mandate: 'Youth climate leadership development, campus chapters, and civic action mobilization.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
-        { id: 'SC14', name: 'ECO TOURISM', commander: 'ENGR. RACHEL AURELIO', mandate: 'Low-impact tourism standards, heritage site preservation, and community eco-enterprise.', fbUrl: 'https://www.facebook.com/', photoUrl: '' },
-        { id: 'SC15', name: 'INTERNATIONAL AFFAIRS', commander: 'DOC RICKY', mandate: 'Cross-border climate cooperation, international partnerships, and global forum representation.', fbUrl: 'https://www.facebook.com/', photoUrl: '' }
-      ];
-
-      const orgNodes = [
-        {
-          id: 'EXEC-DG',
-          parentId: null,
-          name: 'COMMISSIONER ALBERT DELA CRUZ',
-          role: 'Director General',
-          level: 'director_general',
-          displayOrder: 1,
-          refType: null,
-          refId: null,
-          photoUrl: '',
-          staff: []
-        },
-        {
-          id: 'EXEC-CMD',
-          parentId: 'EXEC-DG',
-          name: 'RET BGEN GERARDO M ZAMUDIO JR',
-          role: 'Commandant',
-          level: 'commandant',
-          displayOrder: 1,
-          refType: null,
-          refId: null,
-          photoUrl: '',
-          staff: []
-        },
-        ...regions.map((r, idx) => ({
-          id: `NODE-${r.id}`,
-          parentId: 'EXEC-CMD',
-          name: r.director,
-          role: `Regional Director — ${r.code}`,
-          level: 'regional_directors',
-          displayOrder: idx + 1,
-          refType: 'regional',
-          refId: r.id,
-          photoUrl: '',
-          staff: []
-        })),
-        ...specialCommands.map((sc, idx) => ({
-          id: `NODE-${sc.id}`,
-          parentId: 'EXEC-CMD',
-          name: sc.commander,
-          role: `Commander — ${sc.name}`,
-          level: 'special_command_commanders',
-          displayOrder: idx + 1,
-          refType: 'special',
-          refId: sc.id,
-          photoUrl: '',
-          staff: []
-        }))
-      ];
-
-      const posts = [
-        {
-          id: 'POST-101',
-          category: 'national-news',
-          title: 'CCTF Philippines Releases 2026 National Climate Resilience Coordination Brief',
-          summary: 'The Executive Command convenes all 18 regional directors and 15 special command leads to align field priorities, community adaptation programs, and public reporting standards for 2026.',
-          body: 'The Climate Change Task Force (CCTF) Philippines officially issued its 2026 National Climate Resilience Coordination Brief following a nationwide joint command conference. Key priorities include strengthened watershed rehabilitation, faster regional incident reporting, expanded youth climate education chapters, and unified public transparency across all Task Force portals.',
-          date: '2026-12-10',
-          regionId: null,
-          specialCommandId: null,
-          office: 'Office of the Director General',
-          photoUrl: 'https://placehold.co/960x480/01665E/FFFFFF?text=CCTF+National+Briefing',
-          attachmentName: 'CCTF_2026_Coordination_Brief.pdf',
-          attachmentType: 'PDF Document'
-        },
-        {
-          id: 'POST-102',
-          category: 'regional',
-          title: 'NCR Regional Command Conducts Urban Drainage & Green Corridor Assessment',
-          summary: 'Volunteer teams and partner barangays assessed priority flood-prone corridors to improve urban rainwater retention and public safety readiness.',
-          body: 'Led by the NCR Regional Command, Task Force personnel completed a multi-city walkthrough focused on rainwater drainage integrity, urban canopy expansion, and barangay-level early warning readiness. Findings were compiled into a local action memo for municipal partners.',
-          date: '2026-12-06',
-          regionId: 'NCR',
-          specialCommandId: null,
-          office: 'Regional Command — NCR',
-          photoUrl: 'https://placehold.co/800x420/1B4332/FFFFFF?text=NCR+Field+Assessment',
-          attachmentName: '',
-          attachmentType: ''
-        },
-        {
-          id: 'POST-103',
-          category: 'special-commands',
-          title: 'Reforestation & Biodiversity Command Launches Native Seedling Nursery Network',
-          summary: 'New community-managed nurseries will supply native tree seedlings to regional commands for long-term watershed recovery.',
-          body: 'The Reforestation & Biodiversity Special Command inaugurated its decentralized native seedling nursery program in collaboration with local cooperatives and regional chapters. Each nursery prioritizes indigenous species suited to local soil and rainfall conditions.',
-          date: '2026-11-28',
-          regionId: null,
-          specialCommandId: 'SC9',
-          office: 'Reforestation & Biodiversity Command',
-          photoUrl: '',
-          attachmentName: 'Native_Nursery_Technical_Guide.pdf',
-          attachmentType: 'PDF Document'
-        },
-        {
-          id: 'POST-104',
-          category: 'national-news',
-          title: 'Inter-Command Dialogue Advances Coastal & Aquatic Ecosystem Stewardship',
-          summary: 'Representatives from Aquatic, Eco Tourism, and coastal regional commands adopt joint monitoring protocols.',
-          body: 'Coastal regional commands met with the Aquatic and Eco Tourism Special Commands to standardize community reporting on shoreline degradation, mangrove health, and sustainable local eco-tourism practices.',
-          date: '2026-11-15',
-          regionId: null,
-          specialCommandId: 'SC1',
-          office: 'Office of the Commandant',
-          photoUrl: 'https://placehold.co/800x420/01665E/FFFFFF?text=Coastal+Stewardship+Dialogue',
-          attachmentName: '',
-          attachmentType: ''
-        },
-        {
-          id: 'POST-105',
-          category: 'regional',
-          title: 'CAR Highland Watershed Monitoring & Community Resilience Workshop',
-          summary: 'Local educators, volunteers, and regional leaders review upland soil conservation strategies.',
-          body: 'The Cordillera Administrative Region Command completed a two-day workshop focused on upland watershed stewardship, community-led slope stabilization, and local climate adaptation planning.',
-          date: '2026-11-02',
-          regionId: 'CAR',
-          specialCommandId: null,
-          office: 'Regional Command — CAR',
-          photoUrl: '',
-          attachmentName: 'CAR_Watershed_Summary_2026.pdf',
-          attachmentType: 'PDF Document'
-        }
-      ];
+      const regions = [];
+      const specialCommands = [];
+      const orgNodes = [];
+      const posts = [];
 
       const issuances = [
         {
@@ -981,11 +823,23 @@
 
         if (!Array.isArray(parsed.regions)) parsed.regions = defaults.regions;
         if (!Array.isArray(parsed.specialCommands)) parsed.specialCommands = defaults.specialCommands;
-        if (!Array.isArray(parsed.orgNodes) || parsed.orgNodes.length === 0) parsed.orgNodes = defaults.orgNodes;
+        if (!Array.isArray(parsed.orgNodes)) parsed.orgNodes = defaults.orgNodes;
         parsed.orgNodes = migrateOrgNodes(parsed.orgNodes);
+
+        // Remove the built-in sample records from any state saved by older versions.
+        const sampleRegionIds = new Set(['CAR', 'NCR', 'R1', 'R2', 'R3', 'R4A', 'R4B', 'R5', 'R6', 'NIR', 'R7', 'R8', 'R9', 'R10', 'R11', 'R12', 'R13', 'BARMM']);
+        const sampleCommandIds = new Set(Array.from({ length: 15 }, (_, i) => `SC${i + 1}`));
+        const sampleOrgNodeIds = new Set(['EXEC-DG', 'EXEC-CMD', ...[...sampleRegionIds].map(id => `NODE-${id}`), ...[...sampleCommandIds].map(id => `NODE-${id}`)]);
+        const samplePostIds = new Set(['POST-101', 'POST-102', 'POST-103', 'POST-104', 'POST-105']);
+        parsed.regions = parsed.regions.filter(r => !sampleRegionIds.has(String(r.id)));
+        parsed.specialCommands = parsed.specialCommands.filter(sc => !sampleCommandIds.has(String(sc.id)));
+        parsed.orgNodes = parsed.orgNodes
+          .filter(node => !sampleOrgNodeIds.has(String(node.id)))
+          .map(node => sampleOrgNodeIds.has(String(node.parentId)) ? { ...node, parentId: null } : node);
+        if (!Array.isArray(parsed.posts)) parsed.posts = defaults.posts;
+        parsed.posts = parsed.posts.filter(post => !samplePostIds.has(String(post.id)));
         syncProfilesAndOrgNodes(parsed);
 
-        if (!Array.isArray(parsed.posts)) parsed.posts = defaults.posts;
         if (!Array.isArray(parsed.issuances)) parsed.issuances = defaults.issuances;
         if (!Array.isArray(parsed.governanceDocs) || parsed.governanceDocs.length === 0) parsed.governanceDocs = defaults.governanceDocs;
         if (!Array.isArray(parsed.feedbackLog)) parsed.feedbackLog = [];
@@ -5755,41 +5609,6 @@
       showToast('Restored default Who Are We? photo.');
     }
 
-    function openResetDemoDataModal() {
-      openModal(
-        'Reset Demo Data',
-        '<p class="text-sm text-slate-700">This will clear custom posts, regions, special commands, uploaded images, org node additions, feedback logs, and branding edits stored in this browser, restoring the initial Task Force seed dataset.</p>',
-        `
-          <button type="button" onclick="confirmResetDemoData()" class="px-4 py-2 rounded-lg text-xs font-bold text-white" style="background-color:${THEME_COLORS.alert}">Reset All Data</button>
-          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">Cancel</button>
-        `
-      );
-    }
-
-    function confirmResetDemoData() {
-      try { window.localStorage.removeItem(STORAGE_KEY); } catch (err) { /* ignore */ }
-      state = buildDefaultState();
-      state.adminSession = true;
-      orgExpanded = new Set(['EXEC-DG', 'EXEC-CMD']);
-      orgExpandedStaff = new Set();
-      adminOpenStaffNodes = new Set();
-      adminOrgTierFilter = 'all';
-      pendingPostPhotoDataUrl = '';
-      pendingRegionPhotoDataUrl = '';
-      pendingSpecialPhotoDataUrl = '';
-      adminCommandsSubtab = 'regions';
-      adminRegionGroupFilter = 'all';
-      adminCommandsSearch = '';
-      selectedRegionId = state.regions.some(r => r.id === 'NCR') ? 'NCR' : (state.regions[0] ? state.regions[0].id : '');
-      selectedSpecialId = state.specialCommands[0] ? state.specialCommands[0].id : '';
-      lastFeedbackReceipt = null;
-      saveState();
-      updateSiteLogos();
-      closeModal();
-      renderApp();
-      showToast('Demo dataset restored to defaults.', 'info');
-    }
-
     function renderAdminPage() {
       if (!state.adminSession) {
         // Not logged in — redirect to home and open the login modal
@@ -5817,7 +5636,6 @@
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" onclick="goToLogoSettings()" class="px-3.5 py-2 rounded-lg text-xs font-bold text-slate-950 hover:opacity-90 transition shadow-sm" style="background-color: var(--accent-interactive);">Change Logo</button>
-              <button type="button" onclick="openResetDemoDataModal()" class="px-3.5 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition">Reset Demo Data</button>
               <button type="button" onclick="adminLogout()" class="px-3.5 py-2 rounded-lg bg-white text-slate-900 text-xs font-bold hover:bg-slate-100 transition">Sign Out</button>
             </div>
           </div>
