@@ -175,18 +175,6 @@
     </defs>
   </svg>
 
-  <!-- Dismissible Priority Advisory Ribbon -->
-  <div id="urgent-alert-ribbon" class="text-white text-xs px-4 py-2 flex items-center justify-between gap-3" style="background-color: var(--alert-critical);">
-    <div class="flex items-center gap-2 min-w-0">
-      <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-white/20 shrink-0">Priority Advisory</span>
-      <span class="truncate font-medium">2026 Nationwide Dry-Season Preparedness &amp; Watershed Protection Protocol is now active across all <span id="alert-region-count">18</span> <span id="alert-region-label">regional commands</span>.</span>
-    </div>
-    <div class="flex items-center gap-3 shrink-0">
-      <button type="button" onclick="navigateTo('issuance')" class="underline font-semibold hover:text-white/80 whitespace-nowrap">View Advisory</button>
-      <button type="button" onclick="dismissAlertRibbon()" aria-label="Dismiss advisory" class="text-white/80 hover:text-white font-bold px-1">✕</button>
-    </div>
-  </div>
-
   <!-- Accessibility / Quick Jump Strip -->
   <div class="bg-slate-900 text-slate-100 text-[11px] px-4 py-1.5 flex items-center justify-between gap-3">
     <span class="truncate">Official Public Information Portal &bull; Climate Change Task Force (CCTF) Philippines</span>
@@ -510,7 +498,7 @@
       {
         rank: 3,
         key: 'executive_commanders',
-        label: 'Executive Commanders',
+        label: 'Executive Committee',
         shortLabel: 'Tier 3 • Exec Cmdr',
         color: THEME_COLORS.alert,
         description: 'Senior executive command leaders overseeing national portfolios and regional coordination.'
@@ -1211,11 +1199,6 @@
     function getFaviconSvgDataUri() {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="31" fill="#52B788"/><circle cx="32" cy="32" r="28" fill="#06216A" stroke="#D4AF37" stroke-width="2"/><circle cx="32" cy="32" r="20" fill="#FFFFFF" stroke="#E5C158" stroke-width="1.5"/><path d="M32 16L43 22L42 36C41 42 37 46 32 49C27 46 23 42 22 36L21 22Z" fill="#FFFFFF" stroke="#B88B1E" stroke-width="1.5"/><path d="M32 31L22 31L23 36C24 41 27 45 32 48Z" fill="#0B3B8C"/><path d="M32 31L42 31L41 36C40 41 37 45 32 48Z" fill="#B91C1C"/><circle cx="32" cy="27" r="4.5" fill="#F4C948"/></svg>`;
       return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-    }
-
-    function dismissAlertRibbon() {
-      const ribbon = document.getElementById('urgent-alert-ribbon');
-      if (ribbon) ribbon.remove();
     }
 
     /*************************************************************************
@@ -2525,7 +2508,7 @@
           <div class="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-12 pb-3 sm:pb-4">
             <div class="text-xs font-bold uppercase tracking-wider text-white/80 mb-1">6-Tier Command Hierarchy</div>
             <h1 class="font-display text-3xl sm:text-5xl font-bold">Organizational Structure</h1>
-            <p class="text-sm text-white/85 mt-2 max-w-2xl">Recognizes the official Task Force chain of command—from Director General and Commandant down through Executive Commanders, Regional Directors, Special Command Commanders, and CCTF Centers and Groups—each with their own dedicated staff roster.</p>
+            <p class="text-sm text-white/85 mt-2 max-w-2xl">Recognizes the official Task Force chain of command—from Director General and Commandant down through the Executive Committee, Regional Directors, Special Command Commanders, and CCTF Centers and Groups—each with their own dedicated staff roster.</p>
           </div>
           <!-- Bottom hill curve strip flush with page canvas -->
           <div class="relative z-10 w-full pointer-events-none -mb-px" aria-hidden="true">
