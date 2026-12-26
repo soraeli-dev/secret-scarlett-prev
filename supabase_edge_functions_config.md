@@ -12,3 +12,6 @@ verify_jwt = false
 
 [functions.notify-subscribers]
 verify_jwt = true
+
+[functions.manage-users]
+verify_jwt = true

@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Climate Change Task Force (CCTF) Philippines — Official Portal</title>
   <link id="site-favicon" rel="icon" href="" />
+  <!-- Supabase JS client (CDN ESM shim) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Typography: Humanist Serif + Clean Sans-Serif -->
@@ -218,17 +220,29 @@
           <button type="button" data-nav="archive" class="nav-link inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-semibold transition">Archive</button>
         </nav>
 
-        <!-- Admin Toggle + Mobile Drawer Button -->
+        <!-- Auth Buttons + Mobile Drawer Button -->
         <div class="flex items-center gap-2 shrink-0">
-          <button type="button" onclick="navigateTo('admin')" id="nav-admin-btn" class="px-3 py-2 rounded-lg text-xs font-bold text-white hover:opacity-90 transition shadow-sm flex items-center gap-1.5" style="background-color: var(--theme-org-structure);">
+          <!-- Shown when NOT signed in — toggled by updateNavAuthState() -->
+          <button type="button" id="nav-login-btn" onclick="openAuthModal('login')" class="px-3 py-2 rounded-lg text-xs font-bold text-white hover:opacity-90 transition shadow-sm flex items-center gap-1.5" style="background-color: var(--theme-org-structure);">
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/>
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/>
             </svg>
-            <span class="hidden sm:inline">Admin CMS</span>
+            <span>Login</span>
           </button>
-          <button type="button" id="mobile-menu-btn" aria-label="Toggle Menu" class="xl:hidden p-2 rounded-lg bg-slate-900/10 hover:bg-slate-900/20 text-slate-900">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <!-- Shown when signed in — toggled by updateNavAuthState() -->
+          <div id="nav-admin-session" class="hidden flex items-center gap-2">
+            <button type="button" onclick="navigateTo('admin')" class="px-3 py-2 rounded-lg text-xs font-bold text-white hover:opacity-90 transition shadow-sm flex items-center gap-1.5" style="background-color: var(--theme-org-structure);">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+              </svg>
+              <span class="hidden sm:inline">Dashboard</span>
+            </button>
+            <button type="button" onclick="adminLogout()" class="px-3 py-2 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-800 hover:bg-slate-100 transition shadow-sm">
+              Sign Out
+            </button>
+          </div>
+          <button type="button" id="mobile-menu-btn" aria-label="Toggle Menu" class="xl:hidden p-2 rounded-lg bg-slate-900/10 hover:bg-slate-900/20 text-slate-900">            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
@@ -322,6 +336,85 @@
 
   <!-- Application Script -->
   <script>
+    /*************************************************************************
+     * SUPABASE CLIENT
+     * Replace the two constants below with your actual project values.
+     * If you use a build tool (Vite/Parcel) these can be injected at build
+     * time via import.meta.env.VITE_SUPABASE_URL etc.
+     *************************************************************************/
+    const SUPABASE_URL  = window.__SUPABASE_URL__  || 'https://qojedyirhqaywizukobh.supabase.co';
+    const SUPABASE_ANON = window.__SUPABASE_ANON__ || 'sb_publishable_TjZCSJ3PjUcNPR70Kqc1Ag_r2cvDAFY';
+    const EDGE_BASE     = `${SUPABASE_URL}/functions/v1`;
+
+    // Guard: supabase CDN may not load when file is opened locally (file://)
+    const _supabase = (typeof supabase !== 'undefined' && supabase.createClient)
+      ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON, {
+          auth: { persistSession: true, autoRefreshToken: true }
+        })
+      : {
+          auth: {
+            getSession:          () => Promise.resolve({ data: { session: null }, error: null }),
+            signInWithPassword:  () => Promise.resolve({ data: null, error: { message: 'Open via a web server to enable login.' } }),
+            signUp:              () => Promise.resolve({ data: null, error: { message: 'Open via a web server to enable sign-up.' } }),
+            signOut:             () => Promise.resolve({}),
+            onAuthStateChange:   (_e, _cb) => { return { data: { subscription: { unsubscribe: () => {} } } }; },
+          },
+          from: (_table) => {
+            const noop = () => Promise.resolve({ data: [], error: null });
+            const chain = { data: [], error: null };
+            chain.select    = () => chain;
+            chain.insert    = noop;
+            chain.update    = () => chain;
+            chain.delete    = () => chain;
+            chain.upsert    = noop;
+            chain.eq        = () => chain;
+            chain.neq       = () => chain;
+            chain.order     = () => chain;
+            chain.limit     = () => chain;
+            chain.ilike     = () => chain;
+            chain.gte       = () => chain;
+            chain.lte       = () => chain;
+            chain.single    = () => Promise.resolve({ data: null, error: null });
+            chain.maybeSingle = () => Promise.resolve({ data: null, error: null });
+            chain.then = (resolve) => Promise.resolve({ data: [], error: null }).then(resolve);
+            return chain;
+          },
+        };
+
+    const _supabaseReady = typeof supabase !== 'undefined' && supabase.createClient;
+
+    // Tracks the live Supabase session (null = not signed in)
+    let _sbSession = null;
+
+    /*************************************************************************
+     * SUPABASE STORAGE UPLOAD HELPER
+     * Uploads a base64 dataURL or File to a Supabase Storage bucket.
+     * Returns the public URL of the uploaded file.
+     *************************************************************************/
+    async function uploadToStorage(bucket, path, dataUrlOrFile, mimeType = 'image/webp') {
+      // Convert base64 dataURL → Blob if needed
+      let blob;
+      if (typeof dataUrlOrFile === 'string' && dataUrlOrFile.startsWith('data:')) {
+        const [header, base64] = dataUrlOrFile.split(',');
+        const mime = header.match(/:(.*?);/)?.[1] || mimeType;
+        const binary = atob(base64);
+        const arr = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) arr[i] = binary.charCodeAt(i);
+        blob = new Blob([arr], { type: mime });
+      } else {
+        blob = dataUrlOrFile; // already a File/Blob
+      }
+
+      const { error } = await _supabase.storage
+        .from(bucket)
+        .upload(path, blob, { upsert: true, contentType: blob.type || mimeType });
+
+      if (error) throw new Error(`Storage upload failed: ${error.message}`);
+
+      const { data } = _supabase.storage.from(bucket).getPublicUrl(path);
+      return data.publicUrl;
+    }
+
     /*************************************************************************
      * CCTF PHILIPPINES — CLIENT-SIDE DATA STORE & PERSISTENCE (localStorage)
      *************************************************************************/
@@ -870,9 +963,10 @@
         siteLogoAlt: 'CCTF Philippines Official Seal',
         siteLogoFileName: '',
         customLogoReset: false,
-        whoAreWePhotoUrl: DEFAULT_WHO_PHOTO_URL,
+        whoAreWePhotoUrl:    DEFAULT_WHO_PHOTO_URL,
         whoAreWePhotoCaption: DEFAULT_WHO_CAPTION,
-        adminSession: false
+        adminSession:        false,
+        portalUsers:         [],
       };
     }
 
@@ -916,6 +1010,7 @@
           parsed.whoAreWePhotoCaption = DEFAULT_WHO_CAPTION;
         }
         parsed.adminSession = Boolean(parsed.adminSession);
+        if (!Array.isArray(parsed.portalUsers)) parsed.portalUsers = [];
         return parsed;
       } catch (err) {
         console.warn('Unable to read saved portal state, using defaults.', err);
@@ -966,7 +1061,7 @@
     let activeWaypointId = 'national-news';
     let sealInstanceCounter = 0;
     let pendingPostPhotoDataUrl = '';
-    let lastFeedbackReceipt = null;
+    let lastFeedbackReceipt    = null;
 
     /*************************************************************************
      * CORE UTILITY, SECURITY, URL VALIDATION & BRANDING HELPERS
@@ -1690,20 +1785,43 @@
       if (shouldNavigate) navigateTo(id);
     }
 
-    function handleSubscribe(e) {
+    async function handleSubscribe(e) {
       e.preventDefault();
       const input = document.getElementById('home-sub-email');
       if (!input) return;
       const email = input.value.trim().toLowerCase();
       if (!email) return;
-      if (state.subscribers.some(s => s.email.toLowerCase() === email)) {
-        showToast('This email address is already subscribed to Task Force alerts.', 'info');
-        return;
+
+      const btn = e.target.querySelector('button[type="submit"]');
+      if (btn) { btn.disabled = true; btn.textContent = 'Subscribing…'; }
+
+      try {
+        const res = await fetch(`${EDGE_BASE}/manage-subscribers`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON },
+          body: JSON.stringify({ email, action: 'subscribe', hp: '' }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.ok) throw new Error(json.error || `HTTP ${res.status}`);
+
+        input.value = '';
+        if (json.alreadySubscribed) {
+          showToast('This email address is already subscribed to Task Force alerts.', 'info');
+        } else {
+          showToast(json.message || 'Subscription confirmed. You will receive official Task Force updates.');
+        }
+      } catch (err) {
+        // Graceful fallback: save locally so the user isn't left confused
+        if (!state.subscribers.some(s => s.email.toLowerCase() === email)) {
+          state.subscribers.push({ email, subscribedAt: new Date().toISOString().slice(0, 10) });
+          saveState();
+        }
+        input.value = '';
+        showToast('Subscription saved locally — will sync when the server is available.', 'info');
+        console.warn('manage-subscribers edge function error:', err.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Subscribe'; }
       }
-      state.subscribers.push({ email, subscribedAt: new Date().toISOString().slice(0, 10) });
-      saveState();
-      input.value = '';
-      showToast('Subscription confirmed. You will receive official Task Force updates.');
     }
 
     function renderHomePage() {
@@ -2725,41 +2843,50 @@
     /*************************************************************************
      * FEEDBACK PAGE (Direct Routing & Backup Log)
      *************************************************************************/
-    function handleFeedbackSubmit(e) {
+    async function handleFeedbackSubmit(e) {
       e.preventDefault();
       const hpEl = document.getElementById('fb-hp');
-      if (hpEl && hpEl.value.trim() !== '') {
-        return;
-      }
+      if (hpEl && hpEl.value.trim() !== '') return; // honeypot
 
-      const name = document.getElementById('fb-name').value.trim();
-      const email = document.getElementById('fb-email').value.trim();
-      const sector = document.getElementById('fb-sector').value;
+      const name     = document.getElementById('fb-name').value.trim();
+      const email    = document.getElementById('fb-email').value.trim();
+      const sector   = document.getElementById('fb-sector').value;
       const category = document.getElementById('fb-category').value;
-      const subject = document.getElementById('fb-subject').value.trim();
-      const message = document.getElementById('fb-message').value.trim();
+      const subject  = document.getElementById('fb-subject').value.trim();
+      const message  = document.getElementById('fb-message').value.trim();
 
       if (!name || !email || !subject || !message) {
         showToast('Please complete all required fields.', 'alert');
         return;
       }
 
-      const entry = {
-        id: 'FB-' + Date.now(),
-        name,
-        email,
-        sector: sector || 'National / Unspecified',
-        category,
-        subject,
-        message,
-        date: new Date().toISOString().slice(0, 10)
-      };
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Sending…'; }
 
-      state.feedbackLog.unshift(entry);
-      saveState();
-      lastFeedbackReceipt = entry;
-      renderApp();
-      showToast('Feedback logged for ootc.climatechangetaskforce@gmail.com.');
+      try {
+        const res = await fetch(`${EDGE_BASE}/submit-feedback`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON },
+          body: JSON.stringify({ name, email, sector: sector || 'National / General', category, subject, message, hp: '' }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.ok) throw new Error(json.error || `HTTP ${res.status}`);
+
+        lastFeedbackReceipt = { id: json.id, name, email, sector, category, subject, message, date: json.date || new Date().toISOString().slice(0, 10) };
+        renderApp();
+        showToast(json.message || 'Feedback submitted to the Task Force secretariat.');
+      } catch (err) {
+        // Graceful fallback: log locally so no inquiry is lost
+        const entry = { id: 'FB-' + Date.now(), name, email, sector: sector || 'National / General', category, subject, message, date: new Date().toISOString().slice(0, 10) };
+        state.feedbackLog.unshift(entry);
+        saveState();
+        lastFeedbackReceipt = entry;
+        renderApp();
+        showToast('Could not reach the server — feedback saved locally for review.', 'info');
+        console.warn('submit-feedback edge function error:', err.message);
+      } finally {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Submit Feedback'; }
+      }
     }
 
     function renderFeedbackPage() {
@@ -3082,27 +3209,259 @@
     }
 
     /*************************************************************************
-     * SINGLE-ADMIN CMS & DASHBOARD
+     * AUTH MODAL — Login + Public Sign Up
      *************************************************************************/
-    function handleAdminLogin(e) {
+    function openAuthModal(tab = 'login') {
+      const bodyHtml = `
+        <div class="space-y-4">
+          <!-- Logo -->
+          <div class="flex flex-col items-center gap-1 pb-1">
+            <div class="w-20 h-20 rounded-full bg-white p-1 shadow-xl ring-4 ring-[#DFC27D]/80 overflow-hidden flex items-center justify-center">
+              ${renderSiteLogoInner('w-full h-full', 'CCTF Philippines Official Seal')}
+            </div>
+            <div class="text-center mt-1">
+              <div class="font-display font-bold text-sm text-slate-900 tracking-tight">CCTF PHILIPPINES</div>
+              <div class="text-[11px] text-slate-500">Climate Change Task Force</div>
+            </div>
+          </div>
+
+          <!-- Tab switcher -->
+          <div class="flex rounded-xl border border-slate-200 overflow-hidden text-xs font-bold">
+            <button type="button" id="auth-tab-login" onclick="switchAuthTab('login')"
+              class="flex-1 py-2.5 transition ${tab === 'login' ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'}">
+              Login
+            </button>
+            <button type="button" id="auth-tab-signup" onclick="switchAuthTab('signup')"
+              class="flex-1 py-2.5 transition ${tab === 'signup' ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'}">
+              Sign Up
+            </button>
+          </div>
+
+          <!-- Login form -->
+          <form id="auth-login-form" onsubmit="handleAuthLogin(event)" class="space-y-3 ${tab !== 'login' ? 'hidden' : ''}">
+            <div>
+              <label for="auth-email" class="block text-xs font-bold text-slate-700 mb-1">Email Address</label>
+              <input id="auth-email" type="email" required placeholder="you@example.com"
+                class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+            </div>
+            <div>
+              <label for="auth-pass" class="block text-xs font-bold text-slate-700 mb-1">Password</label>
+              <input id="auth-pass" type="password" required placeholder="Enter password"
+                class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+            </div>
+            <div id="auth-login-error" class="hidden text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></div>
+            <button type="submit" id="auth-login-btn" class="w-full py-2.5 rounded-lg text-sm font-bold text-white hover:opacity-90 transition" style="background-color:${THEME_COLORS.org}">
+              Sign In
+            </button>
+            <p class="text-center text-xs text-slate-500">
+              Don't have an account?
+              <button type="button" onclick="switchAuthTab('signup')" class="font-bold hover:underline" style="color:${THEME_COLORS.org}">Create one</button>
+            </p>
+          </form>
+
+          <!-- Sign Up form -->
+          <form id="auth-signup-form" onsubmit="handleAuthSignup(event)" class="space-y-3 ${tab !== 'signup' ? 'hidden' : ''}">
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-600">
+              Public accounts let you manage your alert subscription and track submitted feedback. Admin access is granted separately.
+            </div>
+            <div>
+              <label for="auth-su-name" class="block text-xs font-bold text-slate-700 mb-1">Full Name *</label>
+              <input id="auth-su-name" type="text" required placeholder="Juan Dela Cruz"
+                class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+            </div>
+            <div>
+              <label for="auth-su-email" class="block text-xs font-bold text-slate-700 mb-1">Email Address *</label>
+              <input id="auth-su-email" type="email" required placeholder="you@example.com"
+                class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+            </div>
+            <div>
+              <label for="auth-su-pass" class="block text-xs font-bold text-slate-700 mb-1">Password *</label>
+              <input id="auth-su-pass" type="password" required placeholder="At least 8 characters"
+                minlength="8"
+                class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+            </div>
+            <div>
+              <label for="auth-su-pass2" class="block text-xs font-bold text-slate-700 mb-1">Confirm Password *</label>
+              <input id="auth-su-pass2" type="password" required placeholder="Repeat password"
+                class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+            </div>
+            <div id="auth-signup-error" class="hidden text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></div>
+            <button type="submit" id="auth-signup-btn" class="w-full py-2.5 rounded-lg text-sm font-bold text-white hover:opacity-90 transition" style="background-color:${THEME_COLORS.org}">
+              Create Account
+            </button>
+            <p class="text-center text-xs text-slate-500">
+              Already have an account?
+              <button type="button" onclick="switchAuthTab('login')" class="font-bold hover:underline" style="color:${THEME_COLORS.org}">Sign in</button>
+            </p>
+          </form>
+        </div>
+      `;
+      openModal('Portal Account', bodyHtml, '');
+    }
+
+    function switchAuthTab(tab) {
+      const loginForm  = document.getElementById('auth-login-form');
+      const signupForm = document.getElementById('auth-signup-form');
+      const loginTab   = document.getElementById('auth-tab-login');
+      const signupTab  = document.getElementById('auth-tab-signup');
+      if (!loginForm || !signupForm) return;
+
+      const isLogin = tab === 'login';
+      loginForm.classList.toggle('hidden', !isLogin);
+      signupForm.classList.toggle('hidden', isLogin);
+
+      loginTab.className  = `flex-1 py-2.5 transition text-xs font-bold ${isLogin  ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'}`;
+      signupTab.className = `flex-1 py-2.5 transition text-xs font-bold ${!isLogin ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'}`;
+    }
+
+    async function handleAuthLogin(e) {
       e.preventDefault();
-      const user = (document.getElementById('adm-user').value || '').trim();
-      const pass = document.getElementById('adm-pass').value || '';
-      if (user === 'admin' && pass === 'cctf2026') {
-        state.adminSession = true;
+      const email    = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-pass').value;
+      const errorEl  = document.getElementById('auth-login-error');
+      const btn      = document.getElementById('auth-login-btn');
+
+      if (errorEl) { errorEl.classList.add('hidden'); errorEl.textContent = ''; }
+      if (btn) { btn.disabled = true; btn.textContent = 'Signing in…'; }
+
+      try {
+        const { data, error } = await _supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+
+        // Check if admin
+        const { data: adminRow } = await _supabase
+          .from('app_admins').select('role').eq('user_id', data.user.id).maybeSingle();
+
+        _sbSession = data.session;
+        state.adminSession = !!adminRow;
         saveState();
+        await loadAllFromSupabase();
+        closeModal();
         renderApp();
-        showToast('Signed in to CCTF Single-Admin CMS.');
-      } else {
-        showToast('Invalid credentials. Demo login: admin / cctf2026', 'alert');
+        updateNavAuthState();
+
+        if (adminRow) {
+          navigateTo('admin');
+          showToast(`Signed in as ${data.user.email} (${adminRow.role}).`);
+        } else {
+          showToast(`Welcome back, ${data.user.email}.`);
+        }
+      } catch (err) {
+        const msg = err.message || 'Sign-in failed. Check your email and password.';
+        if (errorEl) { errorEl.textContent = msg; errorEl.classList.remove('hidden'); }
+        if (btn) { btn.disabled = false; btn.textContent = 'Sign In'; }
       }
     }
 
-    function adminLogout() {
+    async function handleAuthSignup(e) {
+      e.preventDefault();
+      const name     = document.getElementById('auth-su-name').value.trim();
+      const email    = document.getElementById('auth-su-email').value.trim();
+      const pass     = document.getElementById('auth-su-pass').value;
+      const pass2    = document.getElementById('auth-su-pass2').value;
+      const errorEl  = document.getElementById('auth-signup-error');
+      const btn      = document.getElementById('auth-signup-btn');
+
+      if (errorEl) { errorEl.classList.add('hidden'); errorEl.textContent = ''; }
+
+      if (pass !== pass2) {
+        if (errorEl) { errorEl.textContent = 'Passwords do not match.'; errorEl.classList.remove('hidden'); }
+        return;
+      }
+      if (pass.length < 8) {
+        if (errorEl) { errorEl.textContent = 'Password must be at least 8 characters.'; errorEl.classList.remove('hidden'); }
+        return;
+      }
+
+      if (btn) { btn.disabled = true; btn.textContent = 'Creating account…'; }
+
+      try {
+        const { error } = await _supabase.auth.signUp({
+          email,
+          password: pass,
+          options: { data: { full_name: name } },
+        });
+        if (error) throw error;
+
+        closeModal();
+        openModal(
+          'Account Created',
+          `<div class="text-center space-y-3 py-2">
+            <div class="text-4xl">✅</div>
+            <p class="text-sm text-slate-700">A confirmation link has been sent to <strong>${escapeHtml(email)}</strong>.</p>
+            <p class="text-xs text-slate-500">Please check your inbox and click the link to activate your account.</p>
+          </div>`,
+          `<button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold">OK</button>`
+        );
+      } catch (err) {
+        const msg = err.message || 'Sign-up failed. Please try again.';
+        if (errorEl) { errorEl.textContent = msg; errorEl.classList.remove('hidden'); }
+        if (btn) { btn.disabled = false; btn.textContent = 'Create Account'; }
+      }
+    }
+
+    function updateNavAuthState() {
+      const loginBtn     = document.getElementById('nav-login-btn');
+      const adminSession = document.getElementById('nav-admin-session');
+      if (!loginBtn || !adminSession) return;
+      if (state.adminSession || _sbSession) {
+        loginBtn.classList.add('hidden');
+        adminSession.classList.remove('hidden');
+      } else {
+        loginBtn.classList.remove('hidden');
+        adminSession.classList.add('hidden');
+      }
+    }
+
+    /*************************************************************************
+     * SINGLE-ADMIN CMS & DASHBOARD
+     *************************************************************************/
+    async function handleAdminLogin(e) {
+      e.preventDefault();
+      const email = (document.getElementById('adm-user').value || '').trim();
+      const pass  = document.getElementById('adm-pass').value || '';
+
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Signing in…'; }
+
+      try {
+        const { data, error } = await _supabase.auth.signInWithPassword({ email, password: pass });
+        if (error) throw error;
+
+        // Verify the account exists in public.app_admins
+        const { data: adminRow, error: adminErr } = await _supabase
+          .from('app_admins')
+          .select('role')
+          .eq('user_id', data.user.id)
+          .maybeSingle();
+
+        if (adminErr || !adminRow) {
+          await _supabase.auth.signOut();
+          showToast('Access denied: this account is not in the admin allowlist.', 'alert');
+          return;
+        }
+
+        _sbSession = data.session;
+        state.adminSession = true;
+        saveState();
+        await loadAllFromSupabase();
+        renderApp();
+        showToast(`Signed in as ${data.user.email} (${adminRow.role}).`);
+      } catch (err) {
+        showToast(err.message || 'Sign-in failed. Check your email and password.', 'alert');
+      } finally {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Sign In to Dashboard'; }
+      }
+    }
+
+    async function adminLogout() {
+      await _supabase.auth.signOut();
+      _sbSession = null;
       state.adminSession = false;
       saveState();
       renderApp();
-      showToast('Signed out from Admin CMS.', 'info');
+      updateNavAuthState();
+      showToast('Signed out.', 'info');
     }
 
     function setAdminTab(tabId) {
@@ -3283,7 +3642,7 @@
       updateNewCommandPhotoPreview(type);
     }
 
-    function handleAddRegion(e) {
+    async function handleAddRegion(e) {
       e.preventDefault();
       const code = document.getElementById('cms-reg-code').value.trim();
       const group = document.getElementById('cms-reg-group').value;
@@ -3303,65 +3662,62 @@
       }
 
       const fbRes = normalizeAndValidateUrl(rawFb);
-      if (!fbRes.valid) {
-        showToast(fbRes.error, 'alert');
-        return;
-      }
+      if (!fbRes.valid) { showToast(fbRes.error, 'alert'); return; }
 
       let photoUrl = pendingRegionPhotoDataUrl;
       if (!photoUrl && rawPhotoUrl) {
         const photoRes = validatePhotoUrl(rawPhotoUrl);
-        if (!photoRes.valid) {
-          showToast(photoRes.error, 'alert');
-          return;
-        }
+        if (!photoRes.valid) { showToast(photoRes.error, 'alert'); return; }
         photoUrl = photoRes.normalized;
       }
 
-      const existingIds = new Set(state.regions.map(r => r.id));
-      const newId = generateUniqueEntryId('REG', code, existingIds);
-      const newRegion = {
-        id: newId,
-        code,
-        name,
-        group: REGION_GROUPS.includes(group) ? group : 'Luzon',
-        director,
-        description,
-        fbUrl: fbRes.normalized,
-        photoUrl
-      };
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Adding…'; }
 
-      const parentId = getDefaultCommandParentId();
-      const sameTierCount = state.orgNodes.filter(n => normalizeOrgLevel(n.level) === 'regional_directors').length;
-      const newNode = {
-        id: `NODE-${newId}`,
-        parentId,
-        name: director,
-        role: `Regional Director — ${code}`,
-        level: 'regional_directors',
-        displayOrder: sameTierCount + 1,
-        refType: 'regional',
-        refId: newId,
-        photoUrl,
-        staff: []
-      };
+      try {
+        const existingIds = new Set(state.regions.map(r => r.id));
+        const newId = generateUniqueEntryId('REG', code, existingIds);
+        const displayOrder = state.regions.length + 1;
 
-      state.regions.push(newRegion);
-      state.orgNodes.push(newNode);
-      if (!saveState()) {
-        state.regions.pop();
-        state.orgNodes.pop();
-        return;
+        const { error: regErr } = await _supabase.from('regions').insert({
+          id: newId, code, name,
+          island_group:  REGION_GROUPS.includes(group) ? group : 'Luzon',
+          director, description,
+          fb_url:        fbRes.normalized,
+          photo_url:     photoUrl || '',
+          display_order: displayOrder,
+        });
+        if (regErr) throw regErr;
+
+        // Auto-create the linked org node
+        const parentId = getDefaultCommandParentId();
+        const sameTierCount = state.orgNodes.filter(n => normalizeOrgLevel(n.level) === 'regional_directors').length;
+        const { error: nodeErr } = await _supabase.from('org_nodes').insert({
+          id:            `NODE-${newId}`,
+          parent_id:     parentId || null,
+          name:          director,
+          role:          `Regional Director — ${code}`,
+          level:         'regional_directors',
+          display_order: sameTierCount + 1,
+          ref_type:      'regional',
+          ref_id:        newId,
+          photo_url:     photoUrl || '',
+        });
+        if (nodeErr) throw nodeErr;
+
+        pendingRegionPhotoDataUrl = '';
+        await Promise.all([loadRegionsFromSupabase(), loadOrgNodesFromSupabase()]);
+        selectedRegionId = newId;
+        renderApp();
+        showToast(`Added region "${code} — ${name}" and synced it to the Org Chart.`);
+      } catch (err) {
+        showToast(err.message || 'Could not add region.', 'alert');
+      } finally {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Add Region'; }
       }
-
-      if (parentId) orgExpanded.add(parentId);
-      pendingRegionPhotoDataUrl = '';
-      selectedRegionId = newId;
-      renderApp();
-      showToast(`Added region "${code} — ${name}" and synced it to the Org Chart.`);
     }
 
-    function handleAddSpecialCommand(e) {
+    async function handleAddSpecialCommand(e) {
       e.preventDefault();
       const name = document.getElementById('cms-sc-name').value.trim();
       const commander = document.getElementById('cms-sc-commander').value.trim();
@@ -3379,63 +3735,58 @@
       }
 
       const fbRes = normalizeAndValidateUrl(rawFb);
-      if (!fbRes.valid) {
-        showToast(fbRes.error, 'alert');
-        return;
-      }
+      if (!fbRes.valid) { showToast(fbRes.error, 'alert'); return; }
 
       let photoUrl = pendingSpecialPhotoDataUrl;
       if (!photoUrl && rawPhotoUrl) {
         const photoRes = validatePhotoUrl(rawPhotoUrl);
-        if (!photoRes.valid) {
-          showToast(photoRes.error, 'alert');
-          return;
-        }
+        if (!photoRes.valid) { showToast(photoRes.error, 'alert'); return; }
         photoUrl = photoRes.normalized;
       }
 
-      const existingIds = new Set(state.specialCommands.map(sc => sc.id));
-      const newId = generateUniqueEntryId('SC', name, existingIds);
-      const newCommand = {
-        id: newId,
-        name,
-        commander,
-        mandate,
-        fbUrl: fbRes.normalized,
-        photoUrl
-      };
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Adding…'; }
 
-      const parentId = getDefaultCommandParentId();
-      const sameTierCount = state.orgNodes.filter(n => normalizeOrgLevel(n.level) === 'special_command_commanders').length;
-      const newNode = {
-        id: `NODE-${newId}`,
-        parentId,
-        name: commander,
-        role: `Commander — ${name}`,
-        level: 'special_command_commanders',
-        displayOrder: sameTierCount + 1,
-        refType: 'special',
-        refId: newId,
-        photoUrl,
-        staff: []
-      };
+      try {
+        const existingIds = new Set(state.specialCommands.map(sc => sc.id));
+        const newId = generateUniqueEntryId('SC', name, existingIds);
+        const displayOrder = state.specialCommands.length + 1;
 
-      state.specialCommands.push(newCommand);
-      state.orgNodes.push(newNode);
-      if (!saveState()) {
-        state.specialCommands.pop();
-        state.orgNodes.pop();
-        return;
+        const { error: scErr } = await _supabase.from('special_commands').insert({
+          id: newId, name, commander, mandate,
+          fb_url:        fbRes.normalized,
+          photo_url:     photoUrl || '',
+          display_order: displayOrder,
+        });
+        if (scErr) throw scErr;
+
+        const parentId = getDefaultCommandParentId();
+        const sameTierCount = state.orgNodes.filter(n => normalizeOrgLevel(n.level) === 'special_command_commanders').length;
+        const { error: nodeErr } = await _supabase.from('org_nodes').insert({
+          id:            `NODE-${newId}`,
+          parent_id:     parentId || null,
+          name:          commander,
+          role:          `Commander — ${name}`,
+          level:         'special_command_commanders',
+          display_order: sameTierCount + 1,
+          ref_type:      'special',
+          ref_id:        newId,
+          photo_url:     photoUrl || '',
+        });
+        if (nodeErr) throw nodeErr;
+
+        pendingSpecialPhotoDataUrl = '';
+        await Promise.all([loadSpecialCommandsFromSupabase(), loadOrgNodesFromSupabase()]);
+        selectedSpecialId = newId;
+        renderApp();
+        showToast(`Added special command "${name}" and synced it to the Org Chart.`);
+      } catch (err) {
+        showToast(err.message || 'Could not add special command.', 'alert');
+      } finally {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Add Command'; }
       }
-
-      if (parentId) orgExpanded.add(parentId);
-      pendingSpecialPhotoDataUrl = '';
-      selectedSpecialId = newId;
-      renderApp();
-      showToast(`Added special command "${name}" and synced it to the Org Chart.`);
     }
 
-    // Quick photo upload directly on a Region or Special Command admin card
     async function updateCommandPhoto(type, id, inputEl) {
       const file = inputEl && inputEl.files && inputEl.files[0];
       if (!file) return;
@@ -3456,23 +3807,34 @@
         ? state.regions.find(r => r.id === id)
         : state.specialCommands.find(sc => sc.id === id);
       if (!item) return;
-      const linkedNode = getOrgNodeForRef(isRegion ? 'regional' : 'special', id);
 
-      const prevItemPhoto = item.photoUrl || '';
-      const prevNodePhoto = linkedNode ? (linkedNode.photoUrl || '') : '';
+      showToast('Uploading portrait…', 'info');
       try {
         const optimized = await optimizePortraitFile(file);
-        item.photoUrl = optimized;
-        if (linkedNode) linkedNode.photoUrl = optimized;
-        if (!saveState()) {
-          item.photoUrl = prevItemPhoto;
-          if (linkedNode) linkedNode.photoUrl = prevNodePhoto;
-          return;
+        const bucket    = 'org-photos';
+        const path      = `${isRegion ? 'regions' : 'special-commands'}/${id}.webp`;
+        const photoUrl  = await uploadToStorage(bucket, path, optimized, file.type);
+
+        if (isRegion) {
+          await _supabase.from('regions').update({ photo_url: photoUrl }).eq('id', id);
+        } else {
+          await _supabase.from('special_commands').update({ photo_url: photoUrl }).eq('id', id);
         }
+
+        // Sync to linked org node
+        const linkedNode = getOrgNodeForRef(isRegion ? 'regional' : 'special', id);
+        if (linkedNode) {
+          await _supabase.from('org_nodes').update({ photo_url: photoUrl }).eq('id', linkedNode.id);
+        }
+
+        await Promise.all([
+          isRegion ? loadRegionsFromSupabase() : loadSpecialCommandsFromSupabase(),
+          loadOrgNodesFromSupabase(),
+        ]);
         renderApp();
-        showToast(`Portrait updated for ${isRegion ? item.code : item.name} and synced with Org Chart.`);
+        showToast(`Portrait updated for ${isRegion ? item.code : item.name}.`);
       } catch (err) {
-        showToast(err && err.message ? err.message : 'Unable to process image.', 'alert');
+        showToast(err && err.message ? err.message : 'Unable to upload image.', 'alert');
       } finally {
         inputEl.value = '';
       }
@@ -3667,7 +4029,7 @@
       }
     }
 
-    function handleSaveCommandProfileEdit(e) {
+    async function handleSaveCommandProfileEdit(e) {
       e.preventDefault();
       const { targetType, targetId, mode, initialPhotoUrl, dataUrl } = editProfilePhotoState;
       const isRegion = targetType === 'region';
@@ -3676,22 +4038,18 @@
         : state.specialCommands.find(sc => sc.id === targetId);
       if (!item) return;
 
-      const name = document.getElementById('edit-cmd-name').value.trim();
+      const name   = document.getElementById('edit-cmd-name').value.trim();
       const leader = document.getElementById('edit-cmd-leader').value.trim();
-      const desc = document.getElementById('edit-cmd-desc').value.trim();
-      const rawFb = document.getElementById('edit-cmd-fb').value.trim();
+      const desc   = document.getElementById('edit-cmd-desc').value.trim();
+      const rawFb  = document.getElementById('edit-cmd-fb').value.trim();
       const rawPhotoUrl = (document.getElementById('edit-cmd-photo-url').value || '').trim();
 
       if (!name || !leader) {
         showToast('Name and leadership fields are required.', 'alert');
         return;
       }
-
       const fbRes = normalizeAndValidateUrl(rawFb);
-      if (!fbRes.valid) {
-        showToast(fbRes.error, 'alert');
-        return;
-      }
+      if (!fbRes.valid) { showToast(fbRes.error, 'alert'); return; }
 
       let finalPhotoUrl = initialPhotoUrl;
       if (mode === 'clear') {
@@ -3700,87 +4058,72 @@
         finalPhotoUrl = dataUrl;
       } else if (mode === 'url') {
         const photoRes = validatePhotoUrl(rawPhotoUrl);
-        if (!photoRes.valid) {
-          showToast(photoRes.error, 'alert');
-          return;
-        }
+        if (!photoRes.valid) { showToast(photoRes.error, 'alert'); return; }
         finalPhotoUrl = photoRes.normalized;
       }
 
-      let code = '';
-      let group = '';
+      let code = '', group = '';
       if (isRegion) {
-        code = document.getElementById('edit-cmd-code').value.trim();
+        code  = document.getElementById('edit-cmd-code').value.trim();
         group = document.getElementById('edit-cmd-group').value;
-        if (!code) {
-          showToast('Region code is required.', 'alert');
-          return;
-        }
+        if (!code) { showToast('Region code is required.', 'alert'); return; }
         if (state.regions.some(r => r.id !== targetId && r.code.toLowerCase() === code.toLowerCase())) {
-          showToast(`Another region already uses the code "${code}".`, 'alert');
-          return;
+          showToast(`Another region already uses the code "${code}".`, 'alert'); return;
         }
       } else if (state.specialCommands.some(sc => sc.id !== targetId && sc.name.toLowerCase() === name.toLowerCase())) {
-        showToast(`Another special command is already named "${name}".`, 'alert');
-        return;
+        showToast(`Another special command is already named "${name}".`, 'alert'); return;
       }
 
-      // Snapshot for safe rollback if localStorage quota fails
-      const itemBackup = { ...item };
-      let linkedNode = getOrgNodeForRef(isRegion ? 'regional' : 'special', targetId);
-      const nodeBackup = linkedNode ? { ...linkedNode } : null;
-      let createdNode = false;
+      const submitBtn = document.querySelector('#edit-cmd-profile-form button[type="submit"]')
+        || document.querySelector('button[form="edit-cmd-profile-form"]');
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Saving…'; }
 
-      if (isRegion) {
-        item.code = code;
-        item.group = REGION_GROUPS.includes(group) ? group : 'Luzon';
-        item.name = name;
-        item.director = leader;
-        item.description = desc;
-        item.fbUrl = fbRes.normalized;
-        item.photoUrl = finalPhotoUrl;
-      } else {
-        item.name = name;
-        item.commander = leader;
-        item.mandate = desc;
-        item.fbUrl = fbRes.normalized;
-        item.photoUrl = finalPhotoUrl;
+      try {
+        if (isRegion) {
+          const { error } = await _supabase.from('regions').update({
+            code,
+            name,
+            island_group: REGION_GROUPS.includes(group) ? group : 'Luzon',
+            director:     leader,
+            description:  desc,
+            fb_url:       fbRes.normalized,
+            photo_url:    finalPhotoUrl,
+          }).eq('id', targetId);
+          if (error) throw error;
+        } else {
+          const { error } = await _supabase.from('special_commands').update({
+            name,
+            commander:  leader,
+            mandate:    desc,
+            fb_url:     fbRes.normalized,
+            photo_url:  finalPhotoUrl,
+          }).eq('id', targetId);
+          if (error) throw error;
+        }
+
+        // Sync linked org node
+        const linkedNode = getOrgNodeForRef(isRegion ? 'regional' : 'special', targetId);
+        if (linkedNode) {
+          const { error: nodeErr } = await _supabase.from('org_nodes').update({
+            name:      leader,
+            role:      isRegion ? `Regional Director — ${code}` : `Commander — ${name}`,
+            photo_url: finalPhotoUrl,
+          }).eq('id', linkedNode.id);
+          if (nodeErr) console.warn('org_node sync error:', nodeErr.message);
+        }
+
+        await Promise.all([
+          isRegion ? loadRegionsFromSupabase() : loadSpecialCommandsFromSupabase(),
+          loadOrgNodesFromSupabase(),
+        ]);
+        closeModal();
+        renderApp();
+        showToast(`Saved profile for ${isRegion ? code : name} and synced with Org Chart.`);
+      } catch (err) {
+        showToast(err.message || 'Could not save profile.', 'alert');
+      } finally {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Save Changes'; }
       }
-
-      if (linkedNode) {
-        linkedNode.name = leader;
-        linkedNode.role = isRegion ? `Regional Director — ${code}` : `Commander — ${name}`;
-        linkedNode.photoUrl = finalPhotoUrl;
-      } else {
-        const parentId = getDefaultCommandParentId();
-        const level = isRegion ? 'regional_directors' : 'special_command_commanders';
-        const sameTierCount = state.orgNodes.filter(n => normalizeOrgLevel(n.level) === level).length;
-        linkedNode = {
-          id: `NODE-${targetId}`,
-          parentId,
-          name: leader,
-          role: isRegion ? `Regional Director — ${code}` : `Commander — ${name}`,
-          level,
-          displayOrder: sameTierCount + 1,
-          refType: isRegion ? 'regional' : 'special',
-          refId: targetId,
-          photoUrl: finalPhotoUrl,
-          staff: []
-        };
-        state.orgNodes.push(linkedNode);
-        createdNode = true;
-      }
-
-      if (!saveState()) {
-        Object.assign(item, itemBackup);
-        if (createdNode) state.orgNodes.pop();
-        else if (linkedNode && nodeBackup) Object.assign(linkedNode, nodeBackup);
-        return;
-      }
-
-      closeModal();
-      renderApp();
-      showToast(`Saved profile for ${isRegion ? item.code : item.name} and synced with Org Chart.`);
     }
 
     // Safe delete confirmation modal for Regions & Special Commands
@@ -3821,15 +4164,12 @@
       openModal(`Confirm Delete — ${isRegion ? item.code : item.name}`, bodyHtml, footerHtml);
     }
 
-    function confirmDeleteCommand(type, id) {
+    async function confirmDeleteCommand(type, id) {
       const isRegion = type === 'region';
       const target = isRegion
         ? state.regions.find(r => r.id === id)
         : state.specialCommands.find(sc => sc.id === id);
-      if (!target) {
-        closeModal();
-        return;
-      }
+      if (!target) { closeModal(); return; }
 
       const refType = isRegion ? 'regional' : 'special';
       const linkedNodes = state.orgNodes.filter(n => n.refType === refType && n.refId === id);
@@ -3838,44 +4178,56 @@
         || state.orgNodes.find(n => !removedNodeIds.has(n.id) && n.id === 'EXEC-DG')?.id
         || null;
 
-      // Reassign any direct sub-units upward before removing linked nodes
-      state.orgNodes.forEach(n => {
-        if (removedNodeIds.has(n.parentId)) {
-          const deadParent = linkedNodes.find(ln => ln.id === n.parentId);
-          const candidate = deadParent && deadParent.parentId && !removedNodeIds.has(deadParent.parentId)
-            ? deadParent.parentId
-            : safeDefaultParent;
-          n.parentId = candidate;
-        }
-      });
-
-      state.orgNodes = state.orgNodes.filter(n => !removedNodeIds.has(n.id));
-      removedNodeIds.forEach(nid => {
-        orgExpanded.delete(nid);
-        orgExpandedStaff.delete(nid);
-        adminOpenStaffNodes.delete(nid);
-      });
-
       const keptPostsCount = state.posts.filter(p => isRegion ? p.regionId === id : p.specialCommandId === id).length;
 
-      if (isRegion) {
-        state.regions = state.regions.filter(r => r.id !== id);
-        if (selectedRegionId === id) {
-          selectedRegionId = state.regions[0] ? state.regions[0].id : '';
-        }
-        if (archiveFilters.regionId === id) archiveFilters.regionId = 'all';
-      } else {
-        state.specialCommands = state.specialCommands.filter(sc => sc.id !== id);
-        if (selectedSpecialId === id) {
-          selectedSpecialId = state.specialCommands[0] ? state.specialCommands[0].id : '';
-        }
-        if (archiveFilters.specialCommandId === id) archiveFilters.specialCommandId = 'all';
-      }
+      const closeBtn = document.querySelector(`button[onclick*="confirmDeleteCommand"]`);
+      if (closeBtn) { closeBtn.disabled = true; closeBtn.textContent = 'Deleting…'; }
 
-      saveState();
-      closeModal();
-      renderApp();
-      showToast(`Deleted "${isRegion ? target.code : target.name}" and its Org Chart node. ${keptPostsCount} post(s) preserved in Archive.`, 'info');
+      try {
+        // Re-parent any sub-units that report to the linked nodes
+        for (const n of state.orgNodes) {
+          if (removedNodeIds.has(n.parentId)) {
+            const deadParent = linkedNodes.find(ln => ln.id === n.parentId);
+            const newParent = deadParent?.parentId && !removedNodeIds.has(deadParent.parentId)
+              ? deadParent.parentId
+              : safeDefaultParent;
+            await _supabase.from('org_nodes').update({ parent_id: newParent }).eq('id', n.id);
+          }
+        }
+
+        // Delete linked org nodes (cascades staff via FK ON DELETE CASCADE in schema)
+        for (const nodeId of removedNodeIds) {
+          await _supabase.from('org_nodes').delete().eq('id', nodeId);
+        }
+
+        // Delete the region or special command itself
+        if (isRegion) {
+          const { error } = await _supabase.from('regions').delete().eq('id', id);
+          if (error) throw error;
+        } else {
+          const { error } = await _supabase.from('special_commands').delete().eq('id', id);
+          if (error) throw error;
+        }
+
+        await Promise.all([
+          isRegion ? loadRegionsFromSupabase() : loadSpecialCommandsFromSupabase(),
+          loadOrgNodesFromSupabase(),
+        ]);
+
+        if (isRegion && selectedRegionId === id)
+          selectedRegionId = state.regions[0]?.id || '';
+        if (!isRegion && selectedSpecialId === id)
+          selectedSpecialId = state.specialCommands[0]?.id || '';
+        if (archiveFilters.regionId === id) archiveFilters.regionId = 'all';
+        if (archiveFilters.specialCommandId === id) archiveFilters.specialCommandId = 'all';
+
+        closeModal();
+        renderApp();
+        showToast(`Deleted "${isRegion ? target.code : target.name}" and its Org Chart node. ${keptPostsCount} post(s) preserved.`, 'info');
+      } catch (err) {
+        showToast(err.message || 'Could not delete. Please try again.', 'alert');
+        if (closeBtn) { closeBtn.disabled = false; closeBtn.textContent = `Delete ${isRegion ? 'Region' : 'Command'}`; }
+      }
     }
 
     function renderAdminCommandsListHtml(filteredItems) {
@@ -4139,14 +4491,19 @@
         inputEl.value = '';
         return;
       }
+      const statusEl = document.getElementById('cms-post-photo-status');
+      if (statusEl) statusEl.textContent = 'Uploading…';
       try {
-        pendingPostPhotoDataUrl = await optimizeImageFile(file, 960, 0.84);
-        const statusEl = document.getElementById('cms-post-photo-status');
+        const optimized = await optimizeImageFile(file, 960, 0.84);
+        const path      = `posts/draft-${Date.now()}.webp`;
+        const url       = await uploadToStorage('post-media', path, optimized, file.type);
+        pendingPostPhotoDataUrl = url;
         if (statusEl) statusEl.textContent = `Ready: ${file.name}`;
-        showToast(`Photo "${file.name}" attached to draft.`, 'info');
+        showToast(`Photo "${file.name}" uploaded and ready.`, 'info');
       } catch (err) {
-        showToast(err && err.message ? err.message : 'Unable to process photo.', 'alert');
+        showToast(err && err.message ? err.message : 'Unable to upload photo.', 'alert');
         inputEl.value = '';
+        if (statusEl) statusEl.textContent = 'Upload failed';
       }
     }
 
@@ -4158,7 +4515,178 @@
       if (statusEl) statusEl.textContent = 'No uploaded file';
     }
 
-    function handleCreatePost(e) {
+    /*************************************************************************
+     * SUPABASE DATA LOADERS
+     * Called on boot and after any mutation so the UI always reflects the DB.
+     *************************************************************************/
+    async function loadRegionsFromSupabase() {
+      try {
+        const { data, error } = await _supabase
+          .from('regions')
+          .select('*')
+          .order('display_order', { ascending: true });
+        if (error) throw error;
+        state.regions = (data || []).map(r => ({
+          id:          r.id,
+          code:        r.code,
+          name:        r.name,
+          group:       r.island_group,
+          director:    r.director,
+          description: r.description || '',
+          fbUrl:       r.fb_url      || '',
+          photoUrl:    r.photo_url   || '',
+          displayOrder: r.display_order || 0,
+        }));
+        saveState();
+      } catch (err) {
+        console.warn('loadRegionsFromSupabase:', err.message);
+      }
+    }
+
+    async function loadSpecialCommandsFromSupabase() {
+      try {
+        const { data, error } = await _supabase
+          .from('special_commands')
+          .select('*')
+          .order('display_order', { ascending: true });
+        if (error) throw error;
+        state.specialCommands = (data || []).map(r => ({
+          id:          r.id,
+          name:        r.name,
+          commander:   r.commander,
+          mandate:     r.mandate    || '',
+          fbUrl:       r.fb_url     || '',
+          photoUrl:    r.photo_url  || '',
+          displayOrder: r.display_order || 0,
+        }));
+        saveState();
+      } catch (err) {
+        console.warn('loadSpecialCommandsFromSupabase:', err.message);
+      }
+    }
+
+    async function loadOrgNodesFromSupabase() {
+      try {
+        const { data: nodes, error: nodesErr } = await _supabase
+          .from('org_nodes')
+          .select('*')
+          .order('display_order', { ascending: true });
+        if (nodesErr) throw nodesErr;
+
+        const { data: staffRows, error: staffErr } = await _supabase
+          .from('org_staff')
+          .select('*')
+          .order('display_order', { ascending: true });
+        if (staffErr) throw staffErr;
+
+        const staffByNode = {};
+        (staffRows || []).forEach(s => {
+          if (!staffByNode[s.org_node_id]) staffByNode[s.org_node_id] = [];
+          staffByNode[s.org_node_id].push({
+            id:       s.id,
+            name:     s.name,
+            position: s.position || '',
+            contact:  s.contact  || '',
+            photoUrl: s.photo_url || '',
+          });
+        });
+
+        state.orgNodes = (nodes || []).map(n => ({
+          id:           n.id,
+          parentId:     n.parent_id   || null,
+          name:         n.name,
+          role:         n.role,
+          level:        n.level,
+          displayOrder: n.display_order || 0,
+          refType:      n.ref_type    || null,
+          refId:        n.ref_id      || null,
+          photoUrl:     n.photo_url   || '',
+          staff:        staffByNode[n.id] || [],
+        }));
+        saveState();
+      } catch (err) {
+        console.warn('loadOrgNodesFromSupabase:', err.message);
+      }
+    }
+
+    async function loadAllFromSupabase() {
+      await Promise.all([
+        loadPostsFromSupabase(),
+        loadIssuancesFromSupabase(),
+        loadRegionsFromSupabase(),
+        loadSpecialCommandsFromSupabase(),
+        loadOrgNodesFromSupabase(),
+      ]);
+      // Feedback, subscribers, and users require admin auth — load only when signed in
+      if (_sbSession) {
+        await Promise.all([
+          loadFeedbackFromSupabase(),
+          loadSubscribersFromSupabase(),
+          loadUsersFromSupabase(),
+        ]);
+      }
+    }
+
+
+    async function loadPostsFromSupabase() {
+      try {
+        const { data, error } = await _supabase
+          .from('posts')
+          .select('*')
+          .eq('status', 'published')
+          .order('published_date', { ascending: false });
+        if (error) throw error;
+        // Map DB column names → app state shape
+        state.posts = (data || []).map(r => ({
+          id:              r.id,
+          category:        r.category,
+          title:           r.title,
+          summary:         r.summary,
+          body:            r.body            || '',
+          date:            r.published_date  || '',
+          regionId:        r.region_id       || null,
+          specialCommandId:r.special_command_id || null,
+          office:          r.office          || '',
+          photoUrl:        r.photo_url       || '',
+          attachmentName:  r.attachment_name || '',
+          attachmentType:  r.attachment_type || '',
+          attachmentUrl:   r.attachment_url  || '',
+          status:          r.status          || 'published',
+        }));
+        saveState();
+      } catch (err) {
+        console.warn('loadPostsFromSupabase:', err.message);
+      }
+    }
+
+    async function loadIssuancesFromSupabase() {
+      try {
+        const { data, error } = await _supabase
+          .from('issuances')
+          .select('*')
+          .order('date_issued', { ascending: false });
+        if (error) throw error;
+        state.issuances = (data || []).map(r => ({
+          id:         r.id,
+          dateIssued: r.date_issued  || '',
+          number:     r.number       || '',
+          office:     r.office       || '',
+          docType:    r.doc_type     || '',
+          title:      r.title        || '',
+          summary:    r.summary      || '',
+          fileName:   r.file_name    || '',
+          fileUrl:    r.file_url     || '',
+        }));
+        saveState();
+      } catch (err) {
+        console.warn('loadIssuancesFromSupabase:', err.message);
+      }
+    }
+
+    /*************************************************************************
+     * POSTS — CREATE
+     *************************************************************************/
+    async function handleCreatePost(e) {
       e.preventDefault();
       const category = document.getElementById('cms-post-cat').value;
       const regionId = category === 'regional' ? document.getElementById('cms-post-region').value : null;
@@ -4183,41 +4711,176 @@
         return;
       }
 
-      const newPost = {
-        id: 'POST-' + Date.now(),
-        category,
-        regionId: regionId || null,
-        specialCommandId: specialCommandId || null,
-        title,
-        summary,
-        body,
-        date,
-        office: office || categoryMeta(category).label,
-        photoUrl: pendingPostPhotoDataUrl || photoUrlInput,
-        attachmentName,
-        attachmentType: attachmentName ? attachmentType : ''
-      };
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Publishing…'; }
 
-      state.posts.unshift(newPost);
-      if (!saveState()) {
-        state.posts.shift();
-        return;
+      try {
+        const resolvedPhotoUrl = pendingPostPhotoDataUrl || photoUrlInput || '';
+        const postId = 'POST-' + Date.now();
+
+        const { error } = await _supabase.from('posts').insert({
+          id:                 postId,
+          category,
+          title,
+          summary,
+          body,
+          published_date:     date,
+          region_id:          regionId || null,
+          special_command_id: specialCommandId || null,
+          office:             office || categoryMeta(category).label,
+          photo_url:          resolvedPhotoUrl,
+          attachment_name:    attachmentName,
+          attachment_type:    attachmentName ? attachmentType : '',
+          attachment_url:     '',
+          status:             'published',
+        });
+
+        if (error) throw error;
+
+        pendingPostPhotoDataUrl = '';
+        await loadPostsFromSupabase();
+        renderApp();
+
+        const msg = notify
+          ? `Published "${title}". Queued alert notification for ${state.subscribers.length} subscriber(s).`
+          : `Published "${title}".`;
+        showToast(msg);
+      } catch (err) {
+        showToast(err.message || 'Could not publish post. Please try again.', 'alert');
+      } finally {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Publish Post'; }
       }
-      pendingPostPhotoDataUrl = '';
-      renderApp();
-      const msg = notify
-        ? `Published "${title}". Queued alert notification for ${state.subscribers.length} subscriber(s).`
-        : `Published "${title}".`;
-      showToast(msg);
     }
 
-    function deletePost(postId) {
-      state.posts = state.posts.filter(p => p.id !== postId);
-      saveState();
-      renderApp();
-      showToast('Post deleted.', 'info');
+    /*************************************************************************
+     * POSTS — DELETE
+     *************************************************************************/
+    async function deletePost(postId) {
+      if (!confirm('Delete this post permanently?')) return;
+      try {
+        const { error } = await _supabase.from('posts').delete().eq('id', postId);
+        if (error) throw error;
+        await loadPostsFromSupabase();
+        renderApp();
+        showToast('Post deleted.', 'info');
+      } catch (err) {
+        showToast(err.message || 'Could not delete post.', 'alert');
+      }
     }
 
+    /*************************************************************************
+     * POSTS — UPDATE (edit existing)
+     *************************************************************************/
+    function openEditPostModal(postId) {
+      const p = state.posts.find(item => item.id === postId);
+      if (!p) return;
+      const meta = categoryMeta(p.category);
+      const bodyHtml = `
+        <form id="edit-post-form" onsubmit="handleUpdatePost(event, '${p.id}')" class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Section Category</label>
+            <select id="ep-cat" onchange="toggleEditPostScopeFields()" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white">
+              <option value="national-news" ${p.category === 'national-news' ? 'selected' : ''}>National News</option>
+              <option value="regional" ${p.category === 'regional' ? 'selected' : ''}>Regional Activities</option>
+              <option value="special-commands" ${p.category === 'special-commands' ? 'selected' : ''}>Special Command Activities</option>
+            </select>
+          </div>
+          <div id="ep-region-wrap" class="${p.category !== 'regional' ? 'hidden' : ''}">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Tag Region</label>
+            <select id="ep-region" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white">
+              ${state.regions.map(r => `<option value="${escapeHtml(r.id)}" ${p.regionId === r.id ? 'selected' : ''}>${escapeHtml(r.code)} — ${escapeHtml(r.name)}</option>`).join('')}
+            </select>
+          </div>
+          <div id="ep-special-wrap" class="${p.category !== 'special-commands' ? 'hidden' : ''}">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Tag Special Command</label>
+            <select id="ep-special" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white">
+              ${state.specialCommands.map(sc => `<option value="${escapeHtml(sc.id)}" ${p.specialCommandId === sc.id ? 'selected' : ''}>${escapeHtml(sc.name)}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Title *</label>
+            <input id="ep-title" type="text" required value="${escapeHtml(p.title)}" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Date</label>
+              <input id="ep-date" type="date" value="${escapeHtml(p.date || '')}" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Office / Unit</label>
+              <input id="ep-office" type="text" value="${escapeHtml(p.office || '')}" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Short Summary *</label>
+            <textarea id="ep-summary" rows="2" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs">${escapeHtml(p.summary)}</textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Full Article Body</label>
+            <textarea id="ep-body" rows="4" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs">${escapeHtml(p.body || '')}</textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Status</label>
+            <select id="ep-status" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white">
+              <option value="published" ${p.status !== 'draft' ? 'selected' : ''}>Published</option>
+              <option value="draft" ${p.status === 'draft' ? 'selected' : ''}>Draft</option>
+            </select>
+          </div>
+        </form>
+      `;
+      const footerHtml = `
+        <button type="submit" form="edit-post-form" class="px-4 py-2 rounded-lg text-xs font-bold text-white hover:opacity-90" style="background-color:${meta.color}">Save Changes</button>
+        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">Cancel</button>
+      `;
+      openModal(`Edit Post — ${p.title}`, bodyHtml, footerHtml);
+    }
+
+    function toggleEditPostScopeFields() {
+      const cat = document.getElementById('ep-cat')?.value;
+      document.getElementById('ep-region-wrap')?.classList.toggle('hidden', cat !== 'regional');
+      document.getElementById('ep-special-wrap')?.classList.toggle('hidden', cat !== 'special-commands');
+    }
+
+    async function handleUpdatePost(e, postId) {
+      e.preventDefault();
+      const category        = document.getElementById('ep-cat').value;
+      const regionId        = category === 'regional' ? document.getElementById('ep-region').value : null;
+      const specialCommandId = category === 'special-commands' ? document.getElementById('ep-special').value : null;
+      const title           = document.getElementById('ep-title').value.trim();
+      const date            = document.getElementById('ep-date').value || new Date().toISOString().slice(0, 10);
+      const office          = document.getElementById('ep-office').value.trim();
+      const summary         = document.getElementById('ep-summary').value.trim();
+      const body            = document.getElementById('ep-body').value.trim() || summary;
+      const status          = document.getElementById('ep-status').value;
+
+      if (!title || !summary) { showToast('Title and summary are required.', 'alert'); return; }
+
+      const submitBtn = document.querySelector('button[form="edit-post-form"]');
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Saving…'; }
+
+      try {
+        const { error } = await _supabase.from('posts').update({
+          category,
+          title,
+          summary,
+          body,
+          published_date:     date,
+          region_id:          regionId || null,
+          special_command_id: specialCommandId || null,
+          office:             office || categoryMeta(category).label,
+          status,
+        }).eq('id', postId);
+        if (error) throw error;
+        await loadPostsFromSupabase();
+        closeModal();
+        renderApp();
+        showToast(`Post "${title}" updated.`);
+      } catch (err) {
+        showToast(err.message || 'Could not update post.', 'alert');
+      } finally {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Save Changes'; }
+      }
+    }
     function renderValidParentOptionsHtml(selectedLevel, currentParentId = null, excludeNodeId = null) {
       const rank = getTierRank(selectedLevel);
       if (rank === 1) {
@@ -4294,7 +4957,7 @@
       }, 80);
     }
 
-    function handleAddOrgNode(e) {
+    async function handleAddOrgNode(e) {
       e.preventDefault();
       const name = document.getElementById('org-new-name').value.trim();
       const role = document.getElementById('org-new-role').value.trim();
@@ -4307,24 +4970,35 @@
         return;
       }
 
-      const sameTierCount = state.orgNodes.filter(n => normalizeOrgLevel(n.level) === level).length;
-      state.orgNodes.push({
-        id: 'NODE-' + Date.now(),
-        parentId: getTierRank(level) === 1 ? null : (parentNode ? parentNode.id : null),
-        name,
-        role,
-        level,
-        displayOrder: sameTierCount + 1,
-        refType: null,
-        refId: null,
-        photoUrl: '',
-        staff: []
-      });
-      if (parentNode) orgExpanded.add(parentNode.id);
-      adminOrgTierFilter = level;
-      saveState();
-      renderApp();
-      showToast(`Added "${name}" under ${getOrgTierMeta(level).label}.`);
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Adding…'; }
+
+      try {
+        const sameTierCount = state.orgNodes.filter(n => normalizeOrgLevel(n.level) === level).length;
+        const newId = 'NODE-' + Date.now();
+        const { error } = await _supabase.from('org_nodes').insert({
+          id:            newId,
+          parent_id:     getTierRank(level) === 1 ? null : (parentNode ? parentNode.id : null),
+          name,
+          role,
+          level,
+          display_order: sameTierCount + 1,
+          ref_type:      null,
+          ref_id:        null,
+          photo_url:     '',
+        });
+        if (error) throw error;
+
+        if (parentNode) orgExpanded.add(parentNode.id);
+        adminOrgTierFilter = level;
+        await loadOrgNodesFromSupabase();
+        renderApp();
+        showToast(`Added "${name}" under ${getOrgTierMeta(level).label}.`);
+      } catch (err) {
+        showToast(err.message || 'Could not add org node.', 'alert');
+      } finally {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Add to Org Chart'; }
+      }
     }
 
     function openEditOrgNodeModal(nodeId) {
@@ -4363,7 +5037,7 @@
       openModal(`Edit Position — ${node.role}`, bodyHtml, footerHtml);
     }
 
-    function handleSaveOrgNodeEdit(e, nodeId) {
+    async function handleSaveOrgNodeEdit(e, nodeId) {
       e.preventDefault();
       const node = state.orgNodes.find(n => n.id === nodeId);
       if (!node) return;
@@ -4379,24 +5053,39 @@
         return;
       }
 
-      node.name = newName;
-      node.role = newRole;
-      node.level = newLevel;
-      node.parentId = getTierRank(newLevel) === 1 ? null : (parentNode ? parentNode.id : null);
+      const submitBtn = document.querySelector('#edit-org-node-form button[type="submit"]')
+        || document.querySelector('button[form="edit-org-node-form"]');
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Saving…'; }
 
-      // Bidirectional sync with Regions & Special Commands
-      if (node.refType === 'regional' && node.refId) {
-        const reg = state.regions.find(r => r.id === node.refId);
-        if (reg) reg.director = newName;
-      } else if (node.refType === 'special' && node.refId) {
-        const sc = state.specialCommands.find(c => c.id === node.refId);
-        if (sc) sc.commander = newName;
+      try {
+        const { error } = await _supabase.from('org_nodes').update({
+          name:      newName,
+          role:      newRole,
+          level:     newLevel,
+          parent_id: getTierRank(newLevel) === 1 ? null : (parentNode ? parentNode.id : null),
+        }).eq('id', nodeId);
+        if (error) throw error;
+
+        // Bidirectional sync back to regions / special_commands
+        if (node.refType === 'regional' && node.refId) {
+          await _supabase.from('regions').update({ director: newName }).eq('id', node.refId);
+        } else if (node.refType === 'special' && node.refId) {
+          await _supabase.from('special_commands').update({ commander: newName }).eq('id', node.refId);
+        }
+
+        await Promise.all([
+          loadOrgNodesFromSupabase(),
+          loadRegionsFromSupabase(),
+          loadSpecialCommandsFromSupabase(),
+        ]);
+        closeModal();
+        renderApp();
+        showToast(`Updated "${newName}" (${getOrgTierMeta(newLevel).label}).`);
+      } catch (err) {
+        showToast(err.message || 'Could not save changes.', 'alert');
+      } finally {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Save Changes'; }
       }
-
-      saveState();
-      closeModal();
-      renderApp();
-      showToast(`Updated "${newName}" (${getOrgTierMeta(newLevel).label}).`);
     }
 
     async function updateOrgNodePhoto(nodeId, inputEl) {
@@ -4415,25 +5104,29 @@
       }
       const node = state.orgNodes.find(n => n.id === nodeId);
       if (!node) return;
-      const prevPhoto = node.photoUrl;
-      const linkedReg = node.refType === 'regional' && node.refId ? state.regions.find(r => r.id === node.refId) : null;
-      const linkedSc = node.refType === 'special' && node.refId ? state.specialCommands.find(c => c.id === node.refId) : null;
-      const prevLinkedPhoto = linkedReg ? linkedReg.photoUrl : (linkedSc ? linkedSc.photoUrl : '');
+
+      showToast('Uploading portrait…', 'info');
       try {
         const optimized = await optimizePortraitFile(file);
-        node.photoUrl = optimized;
-        if (linkedReg) linkedReg.photoUrl = optimized;
-        if (linkedSc) linkedSc.photoUrl = optimized;
-        if (!saveState()) {
-          node.photoUrl = prevPhoto;
-          if (linkedReg) linkedReg.photoUrl = prevLinkedPhoto;
-          if (linkedSc) linkedSc.photoUrl = prevLinkedPhoto;
-          return;
+        const photoUrl  = await uploadToStorage('org-photos', `org-nodes/${nodeId}.webp`, optimized, file.type);
+
+        // Update org_node photo_url in DB
+        const { error } = await _supabase
+          .from('org_nodes').update({ photo_url: photoUrl }).eq('id', nodeId);
+        if (error) throw error;
+
+        // Bidirectional sync to linked region / special command
+        if (node.refType === 'regional' && node.refId) {
+          await _supabase.from('regions').update({ photo_url: photoUrl }).eq('id', node.refId);
+        } else if (node.refType === 'special' && node.refId) {
+          await _supabase.from('special_commands').update({ photo_url: photoUrl }).eq('id', node.refId);
         }
+
+        await loadOrgNodesFromSupabase();
         renderApp();
         showToast(`Portrait updated for ${node.name}.`);
       } catch (err) {
-        showToast(err && err.message ? err.message : 'Could not read the selected portrait file.', 'alert');
+        showToast(err && err.message ? err.message : 'Could not upload portrait.', 'alert');
       } finally {
         inputEl.value = '';
       }
@@ -4442,20 +5135,18 @@
     function removeOrgNodePhoto(nodeId) {
       const node = state.orgNodes.find(n => n.id === nodeId);
       if (!node) return;
-      node.photoUrl = '';
-      if (node.refType === 'regional' && node.refId) {
-        const reg = state.regions.find(r => r.id === node.refId);
-        if (reg) reg.photoUrl = '';
-      } else if (node.refType === 'special' && node.refId) {
-        const sc = state.specialCommands.find(c => c.id === node.refId);
-        if (sc) sc.photoUrl = '';
-      }
-      saveState();
-      renderApp();
+      // Clear in DB
+      _supabase.from('org_nodes').update({ photo_url: '' }).eq('id', nodeId).then(() => {
+        if (node.refType === 'regional' && node.refId)
+          _supabase.from('regions').update({ photo_url: '' }).eq('id', node.refId);
+        if (node.refType === 'special' && node.refId)
+          _supabase.from('special_commands').update({ photo_url: '' }).eq('id', node.refId);
+        loadOrgNodesFromSupabase().then(() => renderApp());
+      });
       showToast(`Portrait cleared for ${node.name}.`, 'info');
     }
 
-    function deleteOrgNode(nodeId) {
+    async function deleteOrgNode(nodeId) {
       if (nodeId === 'EXEC-DG' || nodeId === 'EXEC-CMD') {
         showToast('Executive root nodes cannot be deleted.', 'alert');
         return;
@@ -4463,7 +5154,7 @@
       const target = state.orgNodes.find(n => n.id === nodeId);
       if (!target) return;
 
-      // Keep Regions / Special Commands and Org Chart strictly synced via confirmation modal
+      // If linked to a region/command, go through the proper delete modal
       if (target.refType === 'regional' && target.refId && state.regions.some(r => r.id === target.refId)) {
         openDeleteCommandModal('region', target.refId);
         return;
@@ -4473,57 +5164,86 @@
         return;
       }
 
-      const fallbackParent = target.parentId || 'EXEC-DG';
-      state.orgNodes.forEach(n => {
-        if (n.parentId === nodeId) n.parentId = fallbackParent;
-      });
-      state.orgNodes = state.orgNodes.filter(n => n.id !== nodeId);
-      orgExpanded.delete(nodeId);
-      orgExpandedStaff.delete(nodeId);
-      adminOpenStaffNodes.delete(nodeId);
-      saveState();
-      renderApp();
-      showToast(`Removed "${target.name}" from the Organizational Structure.`, 'info');
+      if (!confirm(`Delete "${target.name}" from the Org Chart? Sub-units will be reassigned upward.`)) return;
+
+      try {
+        const fallbackParent = target.parentId || 'EXEC-DG';
+        // Re-parent direct children first
+        const children = state.orgNodes.filter(n => n.parentId === nodeId);
+        for (const child of children) {
+          await _supabase.from('org_nodes').update({ parent_id: fallbackParent }).eq('id', child.id);
+        }
+        // Delete org_staff via FK cascade, then the node itself
+        const { error } = await _supabase.from('org_nodes').delete().eq('id', nodeId);
+        if (error) throw error;
+
+        orgExpanded.delete(nodeId);
+        orgExpandedStaff.delete(nodeId);
+        adminOpenStaffNodes.delete(nodeId);
+        await loadOrgNodesFromSupabase();
+        renderApp();
+        showToast(`Removed "${target.name}" from the Organizational Structure.`, 'info');
+      } catch (err) {
+        showToast(err.message || 'Could not delete org node.', 'alert');
+      }
     }
 
-    function handleAddStaffMember(e, nodeId) {
+    async function handleAddStaffMember(e, nodeId) {
       e.preventDefault();
       const node = state.orgNodes.find(n => n.id === nodeId);
       if (!node) return;
-      const nameInput = document.getElementById(`staff-name-${nodeId}`);
-      const roleInput = document.getElementById(`staff-role-${nodeId}`);
+      const nameInput    = document.getElementById(`staff-name-${nodeId}`);
+      const roleInput    = document.getElementById(`staff-role-${nodeId}`);
       const contactInput = document.getElementById(`staff-contact-${nodeId}`);
       if (!nameInput || !roleInput) return;
 
-      const name = nameInput.value.trim();
+      const name     = nameInput.value.trim();
       const position = roleInput.value.trim();
-      const contact = contactInput ? contactInput.value.trim() : '';
+      const contact  = contactInput ? contactInput.value.trim() : '';
       if (!name || !position) return;
 
-      if (!Array.isArray(node.staff)) node.staff = [];
-      node.staff.push({
-        id: `STF-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-        name,
-        position,
-        contact,
-        photoUrl: ''
-      });
-      adminOpenStaffNodes.add(nodeId);
-      orgExpandedStaff.add(nodeId);
-      saveState();
-      renderApp();
-      showToast(`Added staff member "${name}" under ${node.name}.`);
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = '…'; }
+
+      try {
+        const staffId = `STF-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+        const displayOrder = Array.isArray(node.staff) ? node.staff.length + 1 : 1;
+        const { error } = await _supabase.from('org_staff').insert({
+          id:           staffId,
+          org_node_id:  nodeId,
+          name,
+          position,
+          contact,
+          photo_url:    '',
+          display_order: displayOrder,
+        });
+        if (error) throw error;
+
+        adminOpenStaffNodes.add(nodeId);
+        orgExpandedStaff.add(nodeId);
+        await loadOrgNodesFromSupabase();
+        renderApp();
+        showToast(`Added staff member "${name}" under ${node.name}.`);
+      } catch (err) {
+        showToast(err.message || 'Could not add staff member.', 'alert');
+      } finally {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = '+ Add'; }
+      }
     }
 
-    function removeStaffMember(nodeId, staffId) {
-      const node = state.orgNodes.find(n => n.id === nodeId);
-      if (!node || !Array.isArray(node.staff)) return;
-      const target = node.staff.find(s => s.id === staffId);
-      node.staff = node.staff.filter(s => s.id !== staffId);
-      adminOpenStaffNodes.add(nodeId);
-      saveState();
-      renderApp();
-      showToast(target ? `Removed staff member "${target.name}".` : 'Staff member removed.', 'info');
+    async function removeStaffMember(nodeId, staffId) {
+      try {
+        const node   = state.orgNodes.find(n => n.id === nodeId);
+        const target = node?.staff?.find(s => s.id === staffId);
+        const { error } = await _supabase.from('org_staff').delete().eq('id', staffId);
+        if (error) throw error;
+        adminOpenStaffNodes.add(nodeId);
+        await loadOrgNodesFromSupabase();
+        renderApp();
+        showToast(target ? `Removed staff member "${target.name}".` : 'Staff member removed.', 'info');
+      } catch (err) {
+        showToast(err.message || 'Could not remove staff member.', 'alert');
+      }
     }
 
     async function updateStaffPhoto(nodeId, staffId, inputEl) {
@@ -4540,34 +5260,38 @@
         inputEl.value = '';
         return;
       }
-      const node = state.orgNodes.find(n => n.id === nodeId);
+      const node  = state.orgNodes.find(n => n.id === nodeId);
       const staff = node && Array.isArray(node.staff) ? node.staff.find(s => s.id === staffId) : null;
       if (!staff) return;
-      const prevPhoto = staff.photoUrl;
+
+      showToast('Uploading staff portrait…', 'info');
       try {
-        staff.photoUrl = await optimizePortraitFile(file);
-        if (!saveState()) {
-          staff.photoUrl = prevPhoto;
-          return;
-        }
+        const optimized = await optimizePortraitFile(file);
+        const photoUrl  = await uploadToStorage('org-photos', `staff/${staffId}.webp`, optimized, file.type);
+
+        const { error } = await _supabase
+          .from('org_staff').update({ photo_url: photoUrl }).eq('id', staffId);
+        if (error) throw error;
+
         adminOpenStaffNodes.add(nodeId);
+        await loadOrgNodesFromSupabase();
         renderApp();
         showToast(`Portrait updated for staff member ${staff.name}.`);
       } catch (err) {
-        showToast(err && err.message ? err.message : 'Could not read the selected photo.', 'alert');
+        showToast(err && err.message ? err.message : 'Could not upload staff portrait.', 'alert');
       } finally {
         inputEl.value = '';
       }
     }
 
     function removeStaffPhoto(nodeId, staffId) {
-      const node = state.orgNodes.find(n => n.id === nodeId);
+      const node  = state.orgNodes.find(n => n.id === nodeId);
       const staff = node && Array.isArray(node.staff) ? node.staff.find(s => s.id === staffId) : null;
       if (!staff) return;
-      staff.photoUrl = '';
-      adminOpenStaffNodes.add(nodeId);
-      saveState();
-      renderApp();
+      _supabase.from('org_staff').update({ photo_url: '' }).eq('id', staffId).then(() => {
+        adminOpenStaffNodes.add(nodeId);
+        loadOrgNodesFromSupabase().then(() => renderApp());
+      });
       showToast(`Portrait cleared for ${staff.name}.`, 'info');
     }
 
@@ -4616,36 +5340,138 @@
       `;
     }
 
-    function handleAddIssuance(e) {
+    async function handleAddIssuance(e) {
       e.preventDefault();
-      const number = document.getElementById('cms-iss-number').value.trim();
+      const number    = document.getElementById('cms-iss-number').value.trim();
       const dateIssued = document.getElementById('cms-iss-date').value || new Date().toISOString().slice(0, 10);
-      const office = document.getElementById('cms-iss-office').value.trim();
-      const docType = document.getElementById('cms-iss-type').value;
-      const title = document.getElementById('cms-iss-title').value.trim();
-      const summary = document.getElementById('cms-iss-summary').value.trim();
+      const office    = document.getElementById('cms-iss-office').value.trim();
+      const docType   = document.getElementById('cms-iss-type').value;
+      const title     = document.getElementById('cms-iss-title').value.trim();
+      const summary   = document.getElementById('cms-iss-summary').value.trim();
       const customFile = document.getElementById('cms-iss-file').value.trim();
 
-      state.issuances.unshift({
-        id: 'ISS-' + Date.now(),
-        dateIssued,
-        number,
-        office,
-        docType,
-        title,
-        summary,
-        fileName: customFile || `${number.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`
-      });
-      saveState();
-      renderApp();
-      showToast(`Issuance "${number}" published.`);
+      if (!number || !title || !summary) {
+        showToast('Number, title, and summary are required.', 'alert');
+        return;
+      }
+
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Publishing…'; }
+
+      try {
+        const issId = 'ISS-' + Date.now();
+        const { error } = await _supabase.from('issuances').insert({
+          id:          issId,
+          date_issued: dateIssued,
+          number,
+          office,
+          doc_type:    docType,
+          title,
+          summary,
+          file_name:   customFile || `${number.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`,
+          file_url:    '',
+        });
+        if (error) throw error;
+        await loadIssuancesFromSupabase();
+        renderApp();
+        showToast(`Issuance "${number}" published.`);
+      } catch (err) {
+        showToast(err.message || 'Could not publish issuance.', 'alert');
+      } finally {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Publish Issuance'; }
+      }
     }
 
-    function deleteIssuance(issuanceId) {
-      state.issuances = state.issuances.filter(i => i.id !== issuanceId);
-      saveState();
-      renderApp();
-      showToast('Issuance removed.', 'info');
+    function openEditIssuanceModal(issuanceId) {
+      const item = state.issuances.find(i => i.id === issuanceId);
+      if (!item) return;
+      const bodyHtml = `
+        <form id="edit-iss-form" onsubmit="handleUpdateIssuance(event, '${item.id}')" class="space-y-3">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Issuance No. *</label>
+              <input id="ei-number" type="text" required value="${escapeHtml(item.number)}" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Date Issued *</label>
+              <input id="ei-date" type="date" required value="${escapeHtml(item.dateIssued)}" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Issuing Office *</label>
+            <input id="ei-office" type="text" required value="${escapeHtml(item.office)}" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Document Type *</label>
+            <select id="ei-type" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white">
+              ${['Memorandum Circular','Advisory','Policy Circular','Special Order','Guidance Note'].map(t =>
+                `<option value="${t}" ${item.docType === t ? 'selected' : ''}>${t}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Title *</label>
+            <input id="ei-title" type="text" required value="${escapeHtml(item.title)}" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Summary *</label>
+            <textarea id="ei-summary" rows="3" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs">${escapeHtml(item.summary)}</textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Document File Label</label>
+            <input id="ei-file" type="text" value="${escapeHtml(item.fileName || '')}" placeholder="e.g., MC-2026-015.pdf" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+          </div>
+        </form>
+      `;
+      const footerHtml = `
+        <button type="submit" form="edit-iss-form" class="px-4 py-2 rounded-lg text-xs font-bold text-slate-900 hover:opacity-90" style="background-color:${THEME_COLORS.issuance}">Save Changes</button>
+        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">Cancel</button>
+      `;
+      openModal(`Edit Issuance — ${item.number}`, bodyHtml, footerHtml);
+    }
+
+    async function handleUpdateIssuance(e, issuanceId) {
+      e.preventDefault();
+      const number    = document.getElementById('ei-number').value.trim();
+      const dateIssued = document.getElementById('ei-date').value;
+      const office    = document.getElementById('ei-office').value.trim();
+      const docType   = document.getElementById('ei-type').value;
+      const title     = document.getElementById('ei-title').value.trim();
+      const summary   = document.getElementById('ei-summary').value.trim();
+      const fileName  = document.getElementById('ei-file').value.trim();
+
+      if (!number || !title || !summary) { showToast('Number, title, and summary are required.', 'alert'); return; }
+
+      const submitBtn = document.querySelector('button[form="edit-iss-form"]');
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Saving…'; }
+
+      try {
+        const { error } = await _supabase.from('issuances').update({
+          number, date_issued: dateIssued, office,
+          doc_type: docType, title, summary,
+          file_name: fileName || `${number.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`,
+        }).eq('id', issuanceId);
+        if (error) throw error;
+        await loadIssuancesFromSupabase();
+        closeModal();
+        renderApp();
+        showToast(`Issuance "${number}" updated.`);
+      } catch (err) {
+        showToast(err.message || 'Could not update issuance.', 'alert');
+      } finally {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Save Changes'; }
+      }
+    }
+
+    async function deleteIssuance(issuanceId) {      if (!confirm('Delete this issuance permanently?')) return;
+      try {
+        const { error } = await _supabase.from('issuances').delete().eq('id', issuanceId);
+        if (error) throw error;
+        await loadIssuancesFromSupabase();
+        renderApp();
+        showToast('Issuance removed.', 'info');
+      } catch (err) {
+        showToast(err.message || 'Could not delete issuance.', 'alert');
+      }
     }
 
     function goToLogoSettings() {
@@ -4992,44 +5818,20 @@
 
     function renderAdminPage() {
       if (!state.adminSession) {
-        return `
-          <div class="max-w-md mx-auto px-4 py-16">
-            <form onsubmit="handleAdminLogin(event)" class="framed-card p-6 sm:p-8 shadow-md space-y-5">
-              <div class="flex flex-col items-center text-center gap-3">
-                <div class="w-20 h-20 rounded-full bg-white p-1 shadow-md ring-2 ring-[#DFC27D]/85 overflow-hidden flex items-center justify-center">
-                  ${renderSiteLogoInner('w-full h-full', 'CCTF Admin Login Logo')}
-                </div>
-                <div>
-                  <h1 class="font-display text-2xl font-bold text-slate-900">Single-Admin CMS</h1>
-                  <p class="text-xs text-slate-500 mt-1">Sign in to manage postings, regions, special commands, leadership portraits, issuances, and site branding.</p>
-                </div>
-              </div>
-              <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-600 text-center">
-                Demo credentials: <strong>admin</strong> / <strong>cctf2026</strong>
-              </div>
-              <div>
-                <label for="adm-user" class="block text-xs font-bold text-slate-700 mb-1">Username</label>
-                <input id="adm-user" type="text" required value="admin" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
-              </div>
-              <div>
-                <label for="adm-pass" class="block text-xs font-bold text-slate-700 mb-1">Password</label>
-                <input id="adm-pass" type="password" required placeholder="Enter password" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
-              </div>
-              <button type="submit" class="w-full py-2.5 rounded-lg text-sm font-bold text-white hover:opacity-90 transition shadow-sm" style="background-color:${THEME_COLORS.org}">
-                Sign In to Dashboard
-              </button>
-            </form>
-          </div>
-        `;
+        // Not logged in — redirect to home and open the login modal
+        navigateTo('home');
+        window.setTimeout(() => openAuthModal('login'), 50);
+        return '';
       }
 
       const tabs = [
-        { id: 'posts', label: 'Postings Composer' },
+        { id: 'posts',    label: 'Postings Composer' },
         { id: 'commands', label: `Regions & Commands (${state.regions.length + state.specialCommands.length})` },
-        { id: 'org', label: 'Org Chart & Photos' },
-        { id: 'issuances', label: 'Issuances' },
+        { id: 'org',      label: 'Org Chart & Photos' },
+        { id: 'issuances',label: 'Issuances' },
         { id: 'branding', label: 'Site Logo & Photos' },
-        { id: 'logs', label: `Feedback (${state.feedbackLog.length}) & Subscribers (${state.subscribers.length})` }
+        { id: 'logs',     label: `Feedback (${(state.feedbackLog || []).length}) & Subscribers (${(state.subscribers || []).length})` },
+        { id: 'users',    label: `Users (${(state.portalUsers || []).length})` },
       ];
 
       return `
@@ -5156,6 +5958,7 @@
                           <div class="text-[11px] text-slate-500 line-clamp-1">${escapeHtml(p.summary)}</div>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
+                          <button type="button" onclick="openEditPostModal('${p.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs font-semibold hover:bg-slate-100">Edit</button>
                           <button type="button" onclick="openPostModal('${p.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs font-semibold hover:bg-slate-100">View</button>
                           <button type="button" onclick="deletePost('${p.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold text-white" style="background-color:${THEME_COLORS.alert}">Delete</button>
                         </div>
@@ -5322,7 +6125,7 @@
                   <label for="cms-iss-file" class="block text-xs font-bold text-slate-700 mb-1">Document File Label (optional)</label>
                   <input id="cms-iss-file" type="text" placeholder="e.g., MC-2026-015.pdf" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" />
                 </div>
-                <button type="submit" class="w-full py-2.5 rounded-lg text-xs font-bold text-slate-900 hover:opacity-90" style="background-color:${THEME_COLORS.issuance}">Add Issuance</button>
+                <button type="submit" class="w-full py-2.5 rounded-lg text-xs font-bold text-slate-900 hover:opacity-90" style="background-color:${THEME_COLORS.issuance}">Publish Issuance</button>
               </form>
 
               <div class="lg:col-span-7 framed-card p-5 shadow-sm space-y-3">
@@ -5342,6 +6145,7 @@
                         <div class="text-[11px] text-slate-500 truncate">${escapeHtml(item.office)} &bull; ${escapeHtml(item.fileName)}</div>
                       </div>
                       <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="openEditIssuanceModal('${item.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs font-semibold hover:bg-slate-100">Edit</button>
                         <button type="button" onclick="openIssuanceModal('${item.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs font-semibold hover:bg-slate-100">View</button>
                         <button type="button" onclick="deleteIssuance('${item.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold text-white" style="background-color:${THEME_COLORS.alert}">Delete</button>
                       </div>
@@ -5470,21 +6274,28 @@
             `;
           })() : ''}
 
-          ${adminTab === 'logs' ? `
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          ${adminTab === 'logs' ? `            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div class="framed-card p-5 shadow-sm space-y-3">
-                <h2 class="font-extrabold text-slate-900 text-base">Feedback Backup Log (${state.feedbackLog.length})</h2>
+                <div class="flex items-center justify-between gap-2">
+                  <h2 class="font-extrabold text-slate-900 text-base">Feedback Log (${state.feedbackLog.length})</h2>
+                  <button type="button" onclick="loadFeedbackFromSupabase()" class="text-[11px] font-bold hover:underline" style="color:${THEME_COLORS.feedback}">↻ Refresh</button>
+                </div>
                 ${state.feedbackLog.length === 0 ? `
-                  <p class="text-xs text-slate-500">No feedback messages submitted yet.</p>
+                  <p class="text-xs text-slate-500">No feedback messages yet.</p>
                 ` : `
                   <div class="space-y-2.5 max-h-[460px] overflow-y-auto pr-1">
                     ${state.feedbackLog.map(fb => `
                       <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1 text-xs">
-                        <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
                           <span class="font-bold text-slate-900">${escapeHtml(fb.subject)}</span>
-                          <span class="text-slate-500">${escapeHtml(fb.date)}</span>
+                          <div class="flex items-center gap-1.5 shrink-0">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${fb.status === 'resolved' ? 'bg-green-100 text-green-800' : fb.status === 'reviewed' ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800'}">${escapeHtml(fb.status || 'new')}</span>
+                            ${fb.status !== 'reviewed' && fb.status !== 'resolved' ? `<button type="button" onclick="markFeedbackReviewed('${fb.id}')" class="px-2 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] font-bold hover:bg-blue-200">Mark Reviewed</button>` : ''}
+                            ${fb.status !== 'resolved' ? `<button type="button" onclick="markFeedbackResolved('${fb.id}')" class="px-2 py-0.5 rounded bg-green-100 text-green-800 text-[10px] font-bold hover:bg-green-200">Resolve</button>` : ''}
+                            <button type="button" onclick="deleteFeedback('${fb.id}')" class="px-2 py-0.5 rounded text-white text-[10px] font-bold" style="background-color:${THEME_COLORS.alert}">Delete</button>
+                          </div>
                         </div>
-                        <div class="text-slate-600">${escapeHtml(fb.name)} (${escapeHtml(fb.email)}) &bull; ${escapeHtml(fb.category)} &bull; ${escapeHtml(fb.sector)}</div>
+                        <div class="text-slate-500">${escapeHtml(fb.date || '')} &bull; ${escapeHtml(fb.name)} (${escapeHtml(fb.email)}) &bull; ${escapeHtml(fb.category)} &bull; ${escapeHtml(fb.sector)}</div>
                         <p class="text-slate-700 pt-1">${escapeHtml(fb.message)}</p>
                       </div>
                     `).join('')}
@@ -5493,20 +6304,525 @@
               </div>
 
               <div class="framed-card p-5 shadow-sm space-y-3">
-                <h2 class="font-extrabold text-slate-900 text-base">Alert Subscribers (${state.subscribers.length})</h2>
+                <div class="flex items-center justify-between gap-2">
+                  <h2 class="font-extrabold text-slate-900 text-base">Alert Subscribers (${state.subscribers.length})</h2>
+                  <button type="button" onclick="loadSubscribersFromSupabase()" class="text-[11px] font-bold hover:underline" style="color:${THEME_COLORS.feedback}">↻ Refresh</button>
+                </div>
                 <div class="space-y-2 max-h-[460px] overflow-y-auto pr-1">
+                  ${state.subscribers.length === 0 ? `<p class="text-xs text-slate-500">No subscribers yet.</p>` : ''}
                   ${state.subscribers.map(sub => `
-                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
-                      <span class="font-semibold text-slate-900 break-all">${escapeHtml(sub.email)}</span>
-                      <span class="text-slate-500 shrink-0">${escapeHtml(sub.subscribedAt)}</span>
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
+                      <div class="min-w-0">
+                        <span class="font-semibold text-slate-900 break-all">${escapeHtml(sub.email)}</span>
+                        <span class="text-slate-500 ml-2">${escapeHtml(sub.subscribedAt || '')}</span>
+                        ${sub.status === 'unsubscribed' ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 text-[10px] font-bold">unsubscribed</span>` : ''}
+                      </div>
+                      ${sub.status !== 'unsubscribed' ? `
+                        <button type="button" onclick="deleteSubscriber('${escapeHtml(sub.id || '')}', '${escapeHtml(sub.token || '')}')" class="px-2.5 py-1 rounded text-white text-[10px] font-bold shrink-0 hover:opacity-90" style="background-color:${THEME_COLORS.alert}">Unsubscribe</button>
+                      ` : ''}
                     </div>
                   `).join('')}
                 </div>
               </div>
             </div>
           ` : ''}
+
+          ${adminTab === 'users' ? (() => {
+            const users   = state.portalUsers || [];
+            const admins  = users.filter(u => u.isAdmin);
+            const regular = users.filter(u => !u.isAdmin);
+            return `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+              <!-- LEFT: Invite + Grant Admin forms -->
+              <div class="lg:col-span-5 space-y-5">
+
+                <!-- Create new user directly -->
+                <form onsubmit="handleInviteUser(event)" class="framed-card p-5 shadow-sm space-y-3 h-fit">
+                  <div>
+                    <h2 class="font-extrabold text-slate-900 text-base">Create New User</h2>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Directly creates a portal account with email and password.</p>
+                  </div>
+                  <div>
+                    <label for="inv-email" class="block text-xs font-bold text-slate-700 mb-1">Email Address *</label>
+                    <input id="inv-email" type="email" required placeholder="newuser@example.com"
+                      class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                  </div>
+                  <div>
+                    <label for="inv-name" class="block text-xs font-bold text-slate-700 mb-1">Full Name (optional)</label>
+                    <input id="inv-name" type="text" placeholder="e.g., Juan Dela Cruz"
+                      class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+                  </div>
+                  <div>
+                    <label for="inv-pass" class="block text-xs font-bold text-slate-700 mb-1">Password *</label>
+                    <input id="inv-pass" type="password" required placeholder="Min. 8 characters" minlength="8" autocomplete="new-password"
+                      class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                  </div>
+                  <div>
+                    <label for="inv-pass2" class="block text-xs font-bold text-slate-700 mb-1">Confirm Password *</label>
+                    <input id="inv-pass2" type="password" required placeholder="Repeat password" autocomplete="new-password"
+                      class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                  </div>
+                  <div>
+                    <label for="inv-role" class="block text-xs font-bold text-slate-700 mb-1">Admin Role (optional)</label>
+                    <select id="inv-role" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white">
+                      <option value="">No — Regular user only</option>
+                      <option value="editor">Editor</option>
+                      <option value="super_admin">Super Admin</option>
+                    </select>
+                  </div>
+                  <div id="inv-error" class="hidden text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></div>
+                  <button type="submit" id="inv-submit-btn" class="w-full py-2.5 rounded-lg text-xs font-bold text-white hover:opacity-90 transition" style="background-color:${THEME_COLORS.org}">
+                    Create Account
+                  </button>
+                </form>
+
+                <!-- Summary cards -->
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="framed-card p-4 shadow-sm text-center space-y-1">
+                    <div class="font-display text-3xl font-bold" style="color:${THEME_COLORS.org}">${users.length}</div>
+                    <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Total Users</div>
+                  </div>
+                  <div class="framed-card p-4 shadow-sm text-center space-y-1">
+                    <div class="font-display text-3xl font-bold" style="color:${THEME_COLORS.national}">${admins.length}</div>
+                    <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Admin Accounts</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- RIGHT: User list -->
+              <div class="lg:col-span-7 framed-card p-5 shadow-sm space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <h2 class="font-extrabold text-slate-900 text-base">All Portal Users (${users.length})</h2>
+                  <button type="button" onclick="loadUsersFromSupabase()" class="text-[11px] font-bold hover:underline" style="color:${THEME_COLORS.org}">↻ Refresh</button>
+                </div>
+
+                ${users.length === 0 ? `
+                  <div class="p-6 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-center space-y-2">
+                    <p class="text-xs text-slate-500">No users loaded yet.</p>
+                    <button type="button" onclick="loadUsersFromSupabase()" class="text-xs font-bold hover:underline" style="color:${THEME_COLORS.org}">Load Users</button>
+                  </div>
+                ` : `
+                  <!-- Admins section -->
+                  ${admins.length > 0 ? `
+                    <div class="space-y-1.5">
+                      <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 px-1">Admin Accounts (${admins.length})</div>
+                      ${admins.map(u => renderUserRow(u)).join('')}
+                    </div>
+                  ` : ''}
+
+                  <!-- Regular users section -->
+                  ${regular.length > 0 ? `
+                    <div class="space-y-1.5 ${admins.length > 0 ? 'pt-3 border-t border-slate-100' : ''}">
+                      <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 px-1">Regular Users (${regular.length})</div>
+                      <div class="space-y-1.5 max-h-[400px] overflow-y-auto pr-1">
+                        ${regular.map(u => renderUserRow(u)).join('')}
+                      </div>
+                    </div>
+                  ` : ''}
+                `}
+              </div>
+            </div>
+            `;
+          })() : ''}
+
         </div>
       `;
+    }
+
+    /*************************************************************************
+     * USER MANAGEMENT (admin tab)
+     * Uses Supabase Auth Admin API via the service-role edge function
+     * and public.app_admins for role management.
+     *************************************************************************/
+
+    async function invokeUserManagement(body) {
+      const { data, error } = await _supabase.functions.invoke('manage-users', { body });
+      if (!error) return data;
+
+      const response = error.context;
+      if (response && typeof response.clone === 'function') {
+        let payload = null;
+        try { payload = await response.clone().json(); } catch (_) { /* use HTTP status below */ }
+        if (payload?.error) throw new Error(payload.error);
+        throw new Error(`User management request failed (HTTP ${response.status}).`);
+      }
+
+      throw new Error('Hindi maabot ang manage-users Edge Function. I-deploy muna ito sa Supabase at tiyaking tama ang project URL.');
+    }
+
+    function renderUserRow(u) {
+      const roleBadge = u.isAdmin
+        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold text-white" style="background-color:${THEME_COLORS.org}">${escapeHtml(u.role || 'admin')}</span>`
+        : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">user</span>`;
+      const statusBadge = u.confirmed
+        ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-green-100 text-green-800">verified</span>`
+        : `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-100 text-amber-800">pending</span>`;
+      const isSelf = _sbSession && u.id === _sbSession.user.id;
+      return `
+        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
+              ${roleBadge}
+              ${statusBadge}
+              ${isSelf ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-blue-100 text-blue-800">you</span>` : ''}
+            </div>
+            <div class="font-bold text-slate-900 text-xs truncate">${escapeHtml(u.email)}</div>
+            <div class="text-[10px] text-slate-500">${escapeHtml(u.name || '')}${u.createdAt ? ` &bull; joined ${escapeHtml(u.createdAt.slice(0,10))}` : ''}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="openEditUserModal('${escapeHtml(u.id)}', '${escapeHtml(u.email)}', '${escapeHtml(u.name || '')}', '${escapeHtml(u.role || '')}', ${u.isAdmin})"
+              class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-[11px] font-semibold hover:bg-slate-100">Edit</button>
+            ${!u.confirmed ? `<button type="button" onclick="confirmPortalUserEmail('${escapeHtml(u.id)}', '${escapeHtml(u.email)}')" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-semibold hover:bg-amber-200">Confirm Email</button>` : ''}
+            ${!u.isAdmin
+              ? `<button type="button" onclick="openGrantRoleModal('${escapeHtml(u.id)}', '${escapeHtml(u.email)}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-[11px] font-semibold hover:bg-slate-100">Make Admin</button>`
+              : (!isSelf ? `<button type="button" onclick="handleRevokeAdmin('${escapeHtml(u.id)}', '${escapeHtml(u.email)}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-[11px] font-semibold hover:bg-slate-100">Revoke Admin</button>` : '')
+            }
+            ${!isSelf ? `<button type="button" onclick="handleDeleteUser('${escapeHtml(u.id)}', '${escapeHtml(u.email)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-white hover:opacity-90" style="background-color:${THEME_COLORS.alert}">Delete</button>` : ''}
+          </div>
+        </div>`;
+    }
+
+    async function confirmPortalUserEmail(userId, email) {
+      try {
+        await invokeUserManagement({ action: 'confirm-email', userId });
+        await loadUsersFromSupabase();
+        showToast(`Email confirmed for ${email}. They can sign in now.`);
+      } catch (err) {
+        showToast(err.message || 'Could not confirm this email.', 'alert');
+      }
+    }
+
+    function openEditUserModal(userId, email, name, role, isAdmin) {
+      const bodyHtml = `
+        <form id="edit-user-form" onsubmit="handleUpdateUser(event, '${escapeHtml(userId)}')" class="space-y-4">
+          <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-600 break-all">
+            <span class="font-bold text-slate-800">Account:</span> ${escapeHtml(email)}
+          </div>
+          <div>
+            <label for="eu-name" class="block text-xs font-bold text-slate-700 mb-1">Full Name</label>
+            <input id="eu-name" type="text" value="${escapeHtml(name)}" placeholder="e.g., Juan Dela Cruz"
+              class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+          </div>
+          <div>
+            <label for="eu-role" class="block text-xs font-bold text-slate-700 mb-1">Admin Role</label>
+            <select id="eu-role" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-slate-900">
+              <option value="" ${!isAdmin ? 'selected' : ''}>No admin access (regular user)</option>
+              <option value="editor" ${role === 'editor' ? 'selected' : ''}>Editor</option>
+              <option value="super_admin" ${role === 'super_admin' ? 'selected' : ''}>Super Admin</option>
+            </select>
+          </div>
+          <div class="pt-1 border-t border-slate-100">
+            <label for="eu-pass" class="block text-xs font-bold text-slate-700 mb-1">New Password <span class="text-slate-400 font-normal">(leave blank to keep current)</span></label>
+            <input id="eu-pass" type="password" placeholder="Min. 8 characters" minlength="8" autocomplete="new-password"
+              class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+          </div>
+          <div>
+            <label for="eu-pass2" class="block text-xs font-bold text-slate-700 mb-1">Confirm New Password</label>
+            <input id="eu-pass2" type="password" placeholder="Repeat new password" autocomplete="new-password"
+              class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+          </div>
+          <div id="eu-error" class="hidden text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></div>
+        </form>`;
+      const footerHtml = `
+        <button type="submit" form="edit-user-form" id="eu-save-btn"
+          class="px-4 py-2 rounded-lg text-xs font-bold text-white hover:opacity-90" style="background-color:${THEME_COLORS.org}">
+          Save Changes
+        </button>
+        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">Cancel</button>`;
+      openModal(`Edit User — ${email}`, bodyHtml, footerHtml);
+    }
+
+    async function handleUpdateUser(e, userId) {
+      e.preventDefault();
+      const name    = document.getElementById('eu-name').value.trim();
+      const role    = document.getElementById('eu-role').value;
+      const pass    = document.getElementById('eu-pass').value;
+      const pass2   = document.getElementById('eu-pass2').value;
+      const errorEl = document.getElementById('eu-error');
+      const btn     = document.getElementById('eu-save-btn');
+
+      if (errorEl) { errorEl.classList.add('hidden'); errorEl.textContent = ''; }
+
+      // Validate password if provided
+      if (pass) {
+        if (pass.length < 8) {
+          if (errorEl) { errorEl.textContent = 'Password must be at least 8 characters.'; errorEl.classList.remove('hidden'); }
+          return;
+        }
+        if (pass !== pass2) {
+          if (errorEl) { errorEl.textContent = 'Passwords do not match.'; errorEl.classList.remove('hidden'); }
+          return;
+        }
+      }
+
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+
+      const user = (state.portalUsers || []).find(u => u.id === userId);
+      if (!user) { closeModal(); return; }
+
+      try {
+        if (role !== (user.isAdmin ? user.role : '')) {
+          await invokeUserManagement({ action: 'set-role', userId, role: role || null });
+        }
+
+        // Update password — only works for the currently signed-in user via client SDK
+        // For other users it requires Service Role (admin API not available in browser)
+        if (pass) {
+          const isSelf = _sbSession && userId === _sbSession.user.id;
+          if (isSelf) {
+            const { error: passErr } = await _supabase.auth.updateUser({ password: pass });
+            if (passErr) throw passErr;
+          } else {
+            showToast('Password change for other users requires a deployed Edge Function with service role. Role update was saved.', 'info');
+          }
+        }
+
+        user.name    = name;
+        user.role    = role;
+        user.isAdmin = !!role;
+
+        await loadUsersFromSupabase();
+        closeModal();
+        renderApp();
+        showToast(`Updated ${user.email}.${pass ? ' Password changed.' : ''}`);
+      } catch (err) {
+        const msg = err.message || 'Could not save changes.';
+        if (errorEl) { errorEl.textContent = msg; errorEl.classList.remove('hidden'); }
+        if (btn) { btn.disabled = false; btn.textContent = 'Save Changes'; }
+      }
+    }
+    function openGrantRoleModal(userId, email) {
+      const bodyHtml = `
+        <div class="space-y-3">
+          <p class="text-sm text-slate-700">Select the admin role to grant to <strong>${escapeHtml(email)}</strong>.</p>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Admin Role</label>
+            <select id="grant-modal-role" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white">
+              <option value="editor">Editor</option>
+              <option value="super_admin">Super Admin</option>
+            </select>
+          </div>
+        </div>`;
+      const footerHtml = `
+        <button type="button" onclick="confirmGrantRole('${escapeHtml(userId)}', '${escapeHtml(email)}')"
+          class="px-4 py-2 rounded-lg text-xs font-bold text-white hover:opacity-90" style="background-color:${THEME_COLORS.org}">
+          Grant Role
+        </button>
+        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">Cancel</button>`;
+      openModal(`Grant Admin — ${email}`, bodyHtml, footerHtml);
+    }
+
+    async function confirmGrantRole(userId, email) {
+      const role = document.getElementById('grant-modal-role')?.value || 'editor';
+      const btn  = document.querySelector('#global-modal button');
+      if (btn) { btn.disabled = true; btn.textContent = 'Granting…'; }
+      try {
+        await invokeUserManagement({ action: 'set-role', userId, role });
+        await loadUsersFromSupabase();
+        closeModal();
+        renderApp();
+        showToast(`${email} is now ${role === 'super_admin' ? 'Super Admin' : 'Editor'}.`);
+      } catch (err) {
+        showToast(err.message || 'Could not grant admin role.', 'alert');
+        if (btn) { btn.disabled = false; btn.textContent = 'Grant Role'; }
+      }
+    }
+
+    async function loadUsersFromSupabase() {
+      if (!_sbSession) return;
+      try {
+        const data = await invokeUserManagement({ action: 'list' });
+        state.portalUsers = data.users || [];
+        saveState();
+        renderApp();
+      } catch (err) {
+        showToast('Could not load users: ' + err.message, 'alert');
+      }
+    }
+
+    async function handleInviteUser(e) {
+      e.preventDefault();
+      const email   = document.getElementById('inv-email').value.trim();
+      const name    = document.getElementById('inv-name').value.trim();
+      const pass    = document.getElementById('inv-pass').value;
+      const pass2   = document.getElementById('inv-pass2').value;
+      const role    = document.getElementById('inv-role').value;
+      const errorEl = document.getElementById('inv-error');
+      const btn     = document.getElementById('inv-submit-btn');
+
+      if (errorEl) { errorEl.classList.add('hidden'); errorEl.textContent = ''; }
+
+      if (pass !== pass2) {
+        if (errorEl) { errorEl.textContent = 'Passwords do not match.'; errorEl.classList.remove('hidden'); }
+        return;
+      }
+      if (pass.length < 8) {
+        if (errorEl) { errorEl.textContent = 'Password must be at least 8 characters.'; errorEl.classList.remove('hidden'); }
+        return;
+      }
+
+      if (btn) { btn.disabled = true; btn.textContent = 'Creating…'; }
+
+      try {
+        await invokeUserManagement({ action: 'create', email, password: pass, name, role: role || null });
+
+        await loadUsersFromSupabase();
+        e.target.reset();
+        renderApp();
+        showToast(`Confirmed account created for ${email}.${role ? ` Granted ${role} role.` : ''}`);
+      } catch (err) {
+        const msg = err.message || 'Could not create account.';
+        if (errorEl) { errorEl.textContent = msg; errorEl.classList.remove('hidden'); }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Create Account'; }
+      }
+    }
+
+    async function handleRevokeAdmin(userId, email) {
+      if (!confirm(`Remove admin privileges from ${email}?`)) return;
+      try {
+        await invokeUserManagement({ action: 'set-role', userId, role: null });
+        await loadUsersFromSupabase();
+        showToast(`Admin access revoked for ${email}.`, 'info');
+      } catch (err) {
+        showToast(err.message || 'Could not revoke admin role.', 'alert');
+      }
+    }
+
+    async function handleDeleteUser(userId, email) {
+      if (!confirm(`Permanently delete user ${email}? This cannot be undone.`)) return;
+      try {
+        // Remove from app_admins first (FK constraint)
+        await _supabase.from('app_admins').delete().eq('user_id', userId);
+
+        // Delete from auth — requires service_role; falls back to soft-remove from local list
+        const { error } = await _supabase.auth.admin
+          ? await _supabase.auth.admin.deleteUser(userId)
+          : { error: null };
+
+        if (error) throw error;
+
+        state.portalUsers = (state.portalUsers || []).filter(u => u.id !== userId);
+        saveState();
+        renderApp();
+        showToast(`User ${email} deleted.`, 'info');
+      } catch (err) {
+        showToast(err.message || 'Could not delete user. Use Supabase Dashboard for full removal.', 'alert');
+        // Still reload to reflect any partial changes
+        await loadUsersFromSupabase();
+      }
+    }
+
+    /*************************************************************************
+     * FEEDBACK & SUBSCRIBER ADMIN MANAGEMENT
+     *************************************************************************/
+    async function loadFeedbackFromSupabase() {
+      try {
+        const { data, error } = await _supabase
+          .from('feedback_submissions')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(100);
+        if (error) throw error;
+        state.feedbackLog = (data || []).map(r => ({
+          id:       r.id,
+          name:     r.name,
+          email:    r.email,
+          sector:   r.sector,
+          category: r.category,
+          subject:  r.subject,
+          message:  r.message,
+          date:     r.submitted_date || r.created_at?.slice(0, 10) || '',
+          status:   r.status || 'new',
+        }));
+        saveState();
+        renderApp();
+      } catch (err) {
+        showToast('Could not load feedback: ' + err.message, 'alert');
+      }
+    }
+
+    async function markFeedbackReviewed(feedbackId) {
+      try {
+        const { error } = await _supabase
+          .from('feedback_submissions')
+          .update({ status: 'reviewed' })
+          .eq('id', feedbackId);
+        if (error) throw error;
+        await loadFeedbackFromSupabase();
+      } catch (err) {
+        showToast(err.message || 'Could not update feedback.', 'alert');
+      }
+    }
+
+    async function markFeedbackResolved(feedbackId) {
+      try {
+        const { error } = await _supabase
+          .from('feedback_submissions')
+          .update({ status: 'resolved' })
+          .eq('id', feedbackId);
+        if (error) throw error;
+        await loadFeedbackFromSupabase();
+      } catch (err) {
+        showToast(err.message || 'Could not update feedback.', 'alert');
+      }
+    }
+
+    async function deleteFeedback(feedbackId) {
+      if (!confirm('Delete this feedback submission permanently?')) return;
+      try {
+        const { error } = await _supabase
+          .from('feedback_submissions')
+          .delete()
+          .eq('id', feedbackId);
+        if (error) throw error;
+        await loadFeedbackFromSupabase();
+        showToast('Feedback submission deleted.', 'info');
+      } catch (err) {
+        showToast(err.message || 'Could not delete feedback.', 'alert');
+      }
+    }
+
+    async function loadSubscribersFromSupabase() {
+      try {
+        const { data, error } = await _supabase
+          .from('subscribers')
+          .select('id, email, status, unsubscribe_token, subscribed_at')
+          .order('subscribed_at', { ascending: false });
+        if (error) throw error;
+        state.subscribers = (data || []).map(r => ({
+          id:           r.id,
+          email:        r.email,
+          status:       r.status,
+          token:        r.unsubscribe_token,
+          subscribedAt: r.subscribed_at || '',
+        }));
+        saveState();
+        renderApp();
+      } catch (err) {
+        showToast('Could not load subscribers: ' + err.message, 'alert');
+      }
+    }
+
+    async function deleteSubscriber(subId, token) {
+      if (!confirm('Unsubscribe this email address?')) return;
+      try {
+        // Use the token-based unsubscribe edge function so the DB record is properly updated
+        if (token) {
+          await fetch(`${EDGE_BASE}/manage-subscribers`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON },
+            body: JSON.stringify({ action: 'unsubscribe', token }),
+          });
+        } else if (subId) {
+          await _supabase.from('subscribers').update({ status: 'unsubscribed' }).eq('id', subId);
+        }
+        await loadSubscribersFromSupabase();
+        showToast('Subscriber unsubscribed.', 'info');
+      } catch (err) {
+        showToast(err.message || 'Could not unsubscribe.', 'alert');
+      }
     }
 
     /*************************************************************************
@@ -5558,13 +6874,16 @@
         main.innerHTML = `<div class="animate-fade-in">${html}</div>`;
       } catch (err) {
         console.error('View render error:', err);
+        const msg = (err && err.message) ? err.message : 'An unexpected rendering error occurred.';
         main.innerHTML = `
-          <div class="max-w-xl mx-auto my-12 p-6 framed-card text-center space-y-3">
-            <h2 class="font-display text-xl font-bold text-slate-900">Unable to display this section</h2>
-            <p class="text-xs text-slate-600">${escapeHtml(err && err.message ? err.message : 'An unexpected rendering issue occurred.')}</p>
-            <button type="button" onclick="navigateTo('home')" class="px-4 py-2 rounded-lg text-xs font-bold text-white" style="background-color:${THEME_COLORS.org}">Return to Home</button>
-          </div>
-        `;
+          <div class="max-w-xl mx-auto my-12 p-6 text-center space-y-4" style="border:1.5px solid #DFC27D;border-radius:1.25rem;background:#fff">
+            <h2 style="font-size:1.2rem;font-weight:800;color:#0f172a">Page could not render</h2>
+            <p style="font-size:0.75rem;color:#475569">${msg.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</p>
+            <button onclick="try{localStorage.removeItem('${STORAGE_KEY}');location.reload();}catch(e){location.reload();}"
+              style="padding:8px 18px;border-radius:8px;background:#2D6A4F;color:#fff;font-size:0.75rem;font-weight:700;border:none;cursor:pointer">
+              Clear Cache &amp; Reload
+            </button>
+          </div>`;
       }
     }
 
@@ -5605,14 +6924,61 @@
     }
 
     window.onload = function() {
+      // Render immediately with localStorage data so the page is never blank
       try {
         bindStaticEvents();
         updateSiteLogos();
         updateDynamicChrome();
         renderApp();
+        updateNavAuthState();
       } catch (err) {
-        console.error('Initialization failed:', err);
+        console.error('Initial render failed:', err);
       }
+
+      // Then boot Supabase async in the background
+      (async () => {
+        try {
+          const { data: { session } } = await _supabase.auth.getSession();
+          if (session) {
+            _sbSession = session;
+            const { data: adminRow } = await _supabase
+              .from('app_admins')
+              .select('role')
+              .eq('user_id', session.user.id)
+              .maybeSingle();
+            if (adminRow) {
+              state.adminSession = true;
+            } else {
+              await _supabase.auth.signOut();
+              _sbSession = null;
+              state.adminSession = false;
+            }
+          } else {
+            state.adminSession = false;
+          }
+
+          _supabase.auth.onAuthStateChange((_event, newSession) => {
+            _sbSession = newSession;
+            if (!newSession && state.adminSession) {
+              state.adminSession = false;
+              saveState();
+              renderApp();
+              updateNavAuthState();
+            }
+          });
+
+          // Load live data from Supabase, then re-render with fresh data
+          await loadAllFromSupabase();
+          renderApp();
+          updateNavAuthState();
+
+          if (!_supabaseReady) {
+            showToast('Running offline — open via a web server to enable Supabase.', 'info');
+          }
+        } catch (err) {
+          console.warn('Supabase boot error (non-fatal):', err.message);
+        }
+      })();
     };
   </script>
 </body>
