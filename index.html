@@ -3037,9 +3037,9 @@
     }
 
     /*************************************************************************
-     * AUTH MODAL — Login + Public Sign Up
+     * AUTH MODAL — Login
      *************************************************************************/
-    function openAuthModal(tab = 'login') {
+    function openAuthModal() {
       const bodyHtml = `
         <div class="space-y-4">
           <!-- Logo -->
@@ -3053,20 +3053,8 @@
             </div>
           </div>
 
-          <!-- Tab switcher -->
-          <div class="flex rounded-xl border border-slate-200 overflow-hidden text-xs font-bold">
-            <button type="button" id="auth-tab-login" onclick="switchAuthTab('login')"
-              class="flex-1 py-2.5 transition ${tab === 'login' ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'}">
-              Login
-            </button>
-            <button type="button" id="auth-tab-signup" onclick="switchAuthTab('signup')"
-              class="flex-1 py-2.5 transition ${tab === 'signup' ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'}">
-              Sign Up
-            </button>
-          </div>
-
           <!-- Login form -->
-          <form id="auth-login-form" onsubmit="handleAuthLogin(event)" class="space-y-3 ${tab !== 'login' ? 'hidden' : ''}">
+          <form id="auth-login-form" onsubmit="handleAuthLogin(event)" class="space-y-3">
             <div>
               <label for="auth-email" class="block text-xs font-bold text-slate-700 mb-1">Email Address</label>
               <input id="auth-email" type="email" required placeholder="you@example.com"
@@ -3081,65 +3069,10 @@
             <button type="submit" id="auth-login-btn" class="w-full py-2.5 rounded-lg text-sm font-bold text-white hover:opacity-90 transition" style="background-color:${THEME_COLORS.org}">
               Sign In
             </button>
-            <p class="text-center text-xs text-slate-500">
-              Don't have an account?
-              <button type="button" onclick="switchAuthTab('signup')" class="font-bold hover:underline" style="color:${THEME_COLORS.org}">Create one</button>
-            </p>
-          </form>
-
-          <!-- Sign Up form -->
-          <form id="auth-signup-form" onsubmit="handleAuthSignup(event)" class="space-y-3 ${tab !== 'signup' ? 'hidden' : ''}">
-            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-600">
-              Public accounts let you manage your alert subscription and track submitted feedback. Admin access is granted separately.
-            </div>
-            <div>
-              <label for="auth-su-name" class="block text-xs font-bold text-slate-700 mb-1">Full Name *</label>
-              <input id="auth-su-name" type="text" required placeholder="Juan Dela Cruz"
-                class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
-            </div>
-            <div>
-              <label for="auth-su-email" class="block text-xs font-bold text-slate-700 mb-1">Email Address *</label>
-              <input id="auth-su-email" type="email" required placeholder="you@example.com"
-                class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
-            </div>
-            <div>
-              <label for="auth-su-pass" class="block text-xs font-bold text-slate-700 mb-1">Password *</label>
-              <input id="auth-su-pass" type="password" required placeholder="At least 8 characters"
-                minlength="8"
-                class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
-            </div>
-            <div>
-              <label for="auth-su-pass2" class="block text-xs font-bold text-slate-700 mb-1">Confirm Password *</label>
-              <input id="auth-su-pass2" type="password" required placeholder="Repeat password"
-                class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
-            </div>
-            <div id="auth-signup-error" class="hidden text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></div>
-            <button type="submit" id="auth-signup-btn" class="w-full py-2.5 rounded-lg text-sm font-bold text-white hover:opacity-90 transition" style="background-color:${THEME_COLORS.org}">
-              Create Account
-            </button>
-            <p class="text-center text-xs text-slate-500">
-              Already have an account?
-              <button type="button" onclick="switchAuthTab('login')" class="font-bold hover:underline" style="color:${THEME_COLORS.org}">Sign in</button>
-            </p>
           </form>
         </div>
       `;
       openModal('Portal Account', bodyHtml, '');
-    }
-
-    function switchAuthTab(tab) {
-      const loginForm  = document.getElementById('auth-login-form');
-      const signupForm = document.getElementById('auth-signup-form');
-      const loginTab   = document.getElementById('auth-tab-login');
-      const signupTab  = document.getElementById('auth-tab-signup');
-      if (!loginForm || !signupForm) return;
-
-      const isLogin = tab === 'login';
-      loginForm.classList.toggle('hidden', !isLogin);
-      signupForm.classList.toggle('hidden', isLogin);
-
-      loginTab.className  = `flex-1 py-2.5 transition text-xs font-bold ${isLogin  ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'}`;
-      signupTab.className = `flex-1 py-2.5 transition text-xs font-bold ${!isLogin ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'}`;
     }
 
     async function handleAuthLogin(e) {
@@ -3178,53 +3111,6 @@
         const msg = err.message || 'Sign-in failed. Check your email and password.';
         if (errorEl) { errorEl.textContent = msg; errorEl.classList.remove('hidden'); }
         if (btn) { btn.disabled = false; btn.textContent = 'Sign In'; }
-      }
-    }
-
-    async function handleAuthSignup(e) {
-      e.preventDefault();
-      const name     = document.getElementById('auth-su-name').value.trim();
-      const email    = document.getElementById('auth-su-email').value.trim();
-      const pass     = document.getElementById('auth-su-pass').value;
-      const pass2    = document.getElementById('auth-su-pass2').value;
-      const errorEl  = document.getElementById('auth-signup-error');
-      const btn      = document.getElementById('auth-signup-btn');
-
-      if (errorEl) { errorEl.classList.add('hidden'); errorEl.textContent = ''; }
-
-      if (pass !== pass2) {
-        if (errorEl) { errorEl.textContent = 'Passwords do not match.'; errorEl.classList.remove('hidden'); }
-        return;
-      }
-      if (pass.length < 8) {
-        if (errorEl) { errorEl.textContent = 'Password must be at least 8 characters.'; errorEl.classList.remove('hidden'); }
-        return;
-      }
-
-      if (btn) { btn.disabled = true; btn.textContent = 'Creating account…'; }
-
-      try {
-        const { error } = await _supabase.auth.signUp({
-          email,
-          password: pass,
-          options: { data: { full_name: name } },
-        });
-        if (error) throw error;
-
-        closeModal();
-        openModal(
-          'Account Created',
-          `<div class="text-center space-y-3 py-2">
-            <div class="text-4xl">✅</div>
-            <p class="text-sm text-slate-700">A confirmation link has been sent to <strong>${escapeHtml(email)}</strong>.</p>
-            <p class="text-xs text-slate-500">Please check your inbox and click the link to activate your account.</p>
-          </div>`,
-          `<button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold">OK</button>`
-        );
-      } catch (err) {
-        const msg = err.message || 'Sign-up failed. Please try again.';
-        if (errorEl) { errorEl.textContent = msg; errorEl.classList.remove('hidden'); }
-        if (btn) { btn.disabled = false; btn.textContent = 'Create Account'; }
       }
     }
 
