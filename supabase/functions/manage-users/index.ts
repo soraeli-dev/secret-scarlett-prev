@@ -37,7 +37,7 @@ Deno.serve(async (req) => {
       .eq('user_id', authData.user.id)
       .maybeSingle();
     if (membershipError) throw membershipError;
-    if (!membership) return json({ error: 'Admin access is required.' }, 403);
+    if (membership?.role !== 'super_admin') return json({ error: 'Super Admin access is required to manage users.' }, 403);
 
     const payload = await req.json();
 
@@ -107,6 +107,7 @@ Deno.serve(async (req) => {
       const role = payload.role || null;
       if (!userId) return json({ error: 'User ID is required.' }, 400);
       if (role && !['editor', 'super_admin'].includes(role)) return json({ error: 'Invalid admin role.' }, 400);
+      if (userId === authData.user.id) return json({ error: 'You cannot change your own role.' }, 400);
       if (!role) {
         const { error } = await admin.from('app_admins').delete().eq('user_id', userId);
         if (error) throw error;
@@ -128,6 +129,32 @@ Deno.serve(async (req) => {
       const userId = String(payload.userId || '');
       if (!userId) return json({ error: 'User ID is required.' }, 400);
       const { error } = await admin.auth.admin.updateUserById(userId, { email_confirm: true });
+      if (error) throw error;
+      return json({ success: true });
+    }
+
+    if (payload.action === 'update') {
+      const userId = String(payload.userId || '');
+      if (!userId) return json({ error: 'User ID is required.' }, 400);
+      const changes: { password?: string; user_metadata?: { full_name: string } } = {};
+      if (typeof payload.name === 'string') changes.user_metadata = { full_name: payload.name.trim() };
+      if (payload.password) {
+        const password = String(payload.password);
+        if (password.length < 8) return json({ error: 'Password must be at least 8 characters.' }, 400);
+        changes.password = password;
+      }
+      if (Object.keys(changes).length === 0) return json({ error: 'Nothing to update.' }, 400);
+      const { error } = await admin.auth.admin.updateUserById(userId, changes);
+      if (error) throw error;
+      return json({ success: true });
+    }
+
+    if (payload.action === 'delete') {
+      const userId = String(payload.userId || '');
+      if (!userId) return json({ error: 'User ID is required.' }, 400);
+      if (userId === authData.user.id) return json({ error: 'You cannot delete your own account.' }, 400);
+      // app_admins rows are removed by the ON DELETE CASCADE foreign key
+      const { error } = await admin.auth.admin.deleteUser(userId);
       if (error) throw error;
       return json({ success: true });
     }

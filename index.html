@@ -373,6 +373,8 @@
 
     // Tracks the live Supabase session (null = not signed in)
     let _sbSession = null;
+    // Role of the signed-in admin: 'super_admin', 'editor', or ''
+    let _adminRole = '';
 
     /*************************************************************************
      * SUPABASE STORAGE UPLOAD HELPER
@@ -401,6 +403,52 @@
 
       const { data } = _supabase.storage.from(bucket).getPublicUrl(path);
       return data.publicUrl;
+    }
+
+    // DOCUMENT ATTACHMENTS: ON HOLD, pending client approval.
+    // false hides every attachment upload, edit, and view control on posts and issuances.
+    // Change to true to turn the finished feature back on. Nothing else needs to change.
+    const ATTACHMENTS_ENABLED = false;
+
+    const DOCUMENT_MIME_TYPES = {
+      pdf:  'application/pdf',
+      doc:  'application/msword',
+      docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      xls:  'application/vnd.ms-excel',
+      xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      ppt:  'application/vnd.ms-powerpoint',
+      pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+    };
+    const DOCUMENT_ACCEPT = Object.keys(DOCUMENT_MIME_TYPES).map(ext => '.' + ext).join(',');
+    const MAX_DOCUMENT_BYTES = 25 * 1024 * 1024;
+
+    // Validates and uploads an office document. Returns its public URL.
+    async function uploadDocument(bucket, folder, file) {
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      const mime = DOCUMENT_MIME_TYPES[ext];
+      if (!mime) throw new Error('Please choose a PDF, Word, Excel, or PowerPoint file.');
+      if (file.size > MAX_DOCUMENT_BYTES) throw new Error('Document exceeds 25 MB. Please choose a smaller file.');
+      const base = file.name.slice(0, -(ext.length + 1)).replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 80) || 'document';
+      // Rebuild the blob so the type is right even when the browser does not detect it
+      return uploadToStorage(bucket, `${folder}/${Date.now()}-${base}.${ext}`, new Blob([file], { type: mime }), mime);
+    }
+
+    // Opens an uploaded file as a download, keeping its display name
+    function downloadStoredFile(fileUrl, displayName) {
+      const href = safeExternalUrl(fileUrl);
+      if (!href) { showToast('This file link is not valid.', 'alert'); return; }
+      const url = new URL(href);
+      const ext = (url.pathname.split('.').pop() || '').toLowerCase();
+      let name = String(displayName || 'CCTF_Document').trim();
+      if (DOCUMENT_MIME_TYPES[ext] && !name.toLowerCase().endsWith('.' + ext)) name += '.' + ext;
+      if (url.origin === new URL(SUPABASE_URL).origin) url.searchParams.set('download', name);
+      const link = document.createElement('a');
+      link.href = url.href;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
     }
 
     /*************************************************************************
@@ -601,7 +649,7 @@
           return {
             ...n,
             level: normalizedLevel,
-            parentId: normalizedLevel === 'director_general' && n.id === 'EXEC-DG' ? null : (n.parentId || null),
+            parentId: normalizedLevel === 'director_general' ? null : (n.parentId || null),
             displayOrder: Number.isFinite(Number(n.displayOrder)) ? Number(n.displayOrder) : idx + 1,
             photoUrl: String(n.photoUrl || ''),
             staff: safeStaff
@@ -612,7 +660,7 @@
       normalized.forEach(n => {
         if (!n.parentId) return;
         if (n.parentId === n.id || !nodeMap.has(n.parentId)) {
-          n.parentId = getTierRank(n.level) === 1 ? null : (nodeMap.has('EXEC-DG') && n.id !== 'EXEC-DG' ? 'EXEC-DG' : null);
+          n.parentId = getTierRank(n.level) === 1 ? null : ((normalized.find(c => c.id !== n.id && getTierRank(c.level) === 1) || {}).id || null);
           return;
         }
         const visited = new Set([n.id]);
@@ -788,6 +836,7 @@
         subscribers: [
           { email: 'public.info@cctf-demo.ph', subscribedAt: '2026-11-01' }
         ],
+        draftPosts: [],
         siteLogoUrl: DEFAULT_LOGO_PATH,
         siteLogoFit: 'contain',
         siteLogoAlt: 'CCTF Philippines Official Seal',
@@ -851,6 +900,7 @@
         if (typeof parsed.whoAreWePhotoCaption !== 'string' || !parsed.whoAreWePhotoCaption.trim()) {
           parsed.whoAreWePhotoCaption = DEFAULT_WHO_CAPTION;
         }
+        if (!Array.isArray(parsed.draftPosts)) parsed.draftPosts = [];
         parsed.adminSession = Boolean(parsed.adminSession);
         if (!Array.isArray(parsed.portalUsers)) parsed.portalUsers = [];
         return parsed;
@@ -877,7 +927,7 @@
     let currentRoute = 'home';
     let selectedRegionId = state.regions.some(r => r.id === 'NCR') ? 'NCR' : (state.regions[0] ? state.regions[0].id : '');
     let selectedSpecialId = state.specialCommands.some(sc => sc.id === 'SC1') ? 'SC1' : (state.specialCommands[0] ? state.specialCommands[0].id : '');
-    let orgExpanded = new Set(['EXEC-DG', 'EXEC-CMD']);
+    let orgExpanded = null; // null until the org chart first loads
     let orgViewMode = 'tiers';
     let orgExpandedStaff = new Set();
     let adminOrgTierFilter = 'all';
@@ -1034,11 +1084,17 @@
       return state.orgNodes.find(n => n.refType === refType && n.refId === refId) || null;
     }
 
-    function getDefaultCommandParentId() {
-      if (state.orgNodes.some(n => n.id === 'EXEC-CMD')) return 'EXEC-CMD';
-      if (state.orgNodes.some(n => n.id === 'EXEC-DG')) return 'EXEC-DG';
-      const fallback = sortOrgNodesByHierarchy(state.orgNodes).find(n => getTierRank(n.level) < 4);
-      return fallback ? fallback.id : null;
+    // New regions and commands report to the Commandant, else the Director General
+    function getDefaultCommandParentId(excludedIds = new Set()) {
+      const candidates = sortOrgNodesByHierarchy(state.orgNodes).filter(n => !excludedIds.has(n.id) && getTierRank(n.level) < 4);
+      const match = candidates.find(n => getTierRank(n.level) === 2) || candidates[0];
+      return match ? match.id : null;
+    }
+
+    // The only Director General or only Commandant holds the chart together
+    function isProtectedOrgRoot(node) {
+      const rank = getTierRank(node.level);
+      return rank <= 2 && state.orgNodes.filter(n => getTierRank(n.level) === rank).length === 1;
     }
 
     function generateUniqueEntryId(prefix, seedText, existingIds) {
@@ -1301,17 +1357,25 @@
     function downloadIssuanceDoc(issuanceId) {
       const item = state.issuances.find(i => i.id === issuanceId);
       if (!item) return;
-      triggerSimulatedDownload(item.fileName, `${item.number} — ${item.title}\nOffice: ${item.office}\nType: ${item.docType}\nDate Issued: ${item.dateIssued}\n\n${item.summary}`);
+      if (item.fileUrl) { downloadStoredFile(item.fileUrl, item.fileName || item.number); return; }
+      const fallbackName = `${item.number.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
+      triggerSimulatedDownload(item.fileName || fallbackName, `${item.number} — ${item.title}\nOffice: ${item.office}\nType: ${item.docType}\nDate Issued: ${item.dateIssued}\n\n${item.summary}`);
     }
 
     function downloadPostAttachment(postId) {
-      const post = state.posts.find(p => p.id === postId);
+      const post = findPost(postId);
       if (!post || !post.attachmentName) return;
+      if (post.attachmentUrl) { downloadStoredFile(post.attachmentUrl, post.attachmentName); return; }
       triggerSimulatedDownload(post.attachmentName, `${post.title}\nDate: ${post.date}\nOffice: ${post.office || 'CCTF Philippines'}\n\n${post.body || post.summary}`);
     }
 
+    // Looks in published posts first, then in drafts (drafts are loaded for admins only)
+    function findPost(postId) {
+      return state.posts.find(p => p.id === postId) || (state.draftPosts || []).find(p => p.id === postId);
+    }
+
     function openPostModal(postId) {
-      const p = state.posts.find(item => item.id === postId);
+      const p = findPost(postId);
       if (!p) return;
       const meta = categoryMeta(p.category);
       const bodyHtml = `
@@ -1376,11 +1440,13 @@
           <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-700 leading-relaxed">
             ${escapeHtml(item.summary)}
           </div>
-          <div class="text-xs text-slate-500">Attached file: <strong>${escapeHtml(item.fileName)}</strong></div>
+          ${ATTACHMENTS_ENABLED ? `
+          <div class="text-xs text-slate-500">${item.fileUrl ? `Attached file: <strong>${escapeHtml(item.fileName)}</strong>` : 'No document file attached. Download gives a text summary.'}</div>
+          ` : ''}
         </div>
       `;
       const footerHtml = `
-        <button type="button" onclick="downloadIssuanceDoc('${item.id}')" class="px-4 py-2 rounded-lg text-xs font-bold text-slate-900 hover:opacity-90" style="background-color:${THEME_COLORS.issuance}">Download PDF Summary</button>
+        <button type="button" onclick="downloadIssuanceDoc('${item.id}')" class="px-4 py-2 rounded-lg text-xs font-bold text-slate-900 hover:opacity-90" style="background-color:${THEME_COLORS.issuance}">${item.fileUrl ? 'Download File' : 'Download Summary'}</button>
         <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">Close</button>
       `;
       openModal(`${item.number} — Issuance Preview`, bodyHtml, footerHtml);
@@ -1622,6 +1688,29 @@
       if (shouldNavigate) navigateTo(id);
     }
 
+    // Calls a public Edge Function. Returns its JSON on success, or null when the
+    // function is unreachable or not deployed. Throws when it rejects the input.
+    async function postToEdgeFunction(name, payload) {
+      let res;
+      try {
+        res = await fetch(`${EDGE_BASE}/${name}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON },
+          body: JSON.stringify(payload),
+        });
+      } catch (_) {
+        return null;
+      }
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.ok) return json;
+      if ([400, 429].includes(res.status) && json.error) {
+        const err = new Error(json.error);
+        err.userMessage = json.error;
+        throw err;
+      }
+      return null;
+    }
+
     async function handleSubscribe(e) {
       e.preventDefault();
       const input = document.getElementById('home-sub-email');
@@ -1633,29 +1722,23 @@
       if (btn) { btn.disabled = true; btn.textContent = 'Subscribing…'; }
 
       try {
-        const res = await fetch(`${EDGE_BASE}/manage-subscribers`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON },
-          body: JSON.stringify({ email, action: 'subscribe', hp: '' }),
-        });
-        const json = await res.json().catch(() => ({}));
-        if (!res.ok || !json.ok) throw new Error(json.error || `HTTP ${res.status}`);
-
+        const result = await postToEdgeFunction('manage-subscribers', { email, action: 'subscribe', hp: '' });
+        let alreadySubscribed = Boolean(result && result.alreadySubscribed);
+        if (!result) {
+          // Edge Function not available: save straight to the database
+          const { error } = await _supabase.from('subscribers').insert({ email, status: 'active' });
+          if (error && error.code !== '23505') throw error;
+          alreadySubscribed = Boolean(error);
+        }
         input.value = '';
-        if (json.alreadySubscribed) {
-          showToast('This email address is already subscribed to Task Force alerts.', 'info');
+        if (alreadySubscribed) {
+          showToast('This email address is already on the Task Force alerts list.', 'info');
         } else {
-          showToast(json.message || 'Subscription confirmed. You will receive official Task Force updates.');
+          showToast((result && result.message) || 'Subscription saved.');
         }
       } catch (err) {
-        // Graceful fallback: save locally so the user isn't left confused
-        if (!state.subscribers.some(s => s.email.toLowerCase() === email)) {
-          state.subscribers.push({ email, subscribedAt: new Date().toISOString().slice(0, 10) });
-          saveState();
-        }
-        input.value = '';
-        showToast('Subscription saved locally — will sync when the server is available.', 'info');
-        console.warn('manage-subscribers edge function error:', err.message);
+        console.warn('Subscribe error:', err.message);
+        showToast(err.userMessage || 'Your subscription was not saved. Check your connection and try again.', 'alert');
       } finally {
         if (btn) { btn.disabled = false; btn.textContent = 'Subscribe'; }
       }
@@ -2252,19 +2335,26 @@
       `;
     }
 
+    // Starts with the Director General and Commandant levels open
+    function ensureOrgExpanded() {
+      if (!orgExpanded && state.orgNodes.length === 0) return new Set();
+      if (!orgExpanded) orgExpanded = new Set(state.orgNodes.filter(n => getTierRank(n.level) <= 2).map(n => n.id));
+      return orgExpanded;
+    }
+
     function toggleOrgNode(nodeId) {
-      if (orgExpanded.has(nodeId)) orgExpanded.delete(nodeId);
-      else orgExpanded.add(nodeId);
+      if (ensureOrgExpanded().has(nodeId)) ensureOrgExpanded().delete(nodeId);
+      else ensureOrgExpanded().add(nodeId);
       renderApp();
     }
 
     function expandAllOrgNodes() {
-      state.orgNodes.forEach(n => orgExpanded.add(n.id));
+      state.orgNodes.forEach(n => ensureOrgExpanded().add(n.id));
       renderApp();
     }
 
     function collapseOrgToExec() {
-      orgExpanded = new Set(['EXEC-DG']);
+      orgExpanded = new Set(state.orgNodes.filter(n => getTierRank(n.level) === 1).map(n => n.id));
       renderApp();
     }
 
@@ -2342,7 +2432,7 @@
             nextVisited.add(node.id);
             const subChildren = state.orgNodes.filter(n => n.parentId === node.id && !nextVisited.has(n.id));
             const hasKids = subChildren.length > 0;
-            const isOpen = orgExpanded.has(node.id);
+            const isOpen = ensureOrgExpanded().has(node.id);
             const staffCount = Array.isArray(node.staff) ? node.staff.length : 0;
             const isStaffOpen = orgExpandedStaff.has(node.id);
             const tier = getOrgTierMeta(node.level);
@@ -2675,26 +2765,27 @@
       if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Sending…'; }
 
       try {
-        const res = await fetch(`${EDGE_BASE}/submit-feedback`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON },
-          body: JSON.stringify({ name, email, sector: sector || 'National / General', category, subject, message, hp: '' }),
-        });
-        const json = await res.json().catch(() => ({}));
-        if (!res.ok || !json.ok) throw new Error(json.error || `HTTP ${res.status}`);
-
-        lastFeedbackReceipt = { id: json.id, name, email, sector, category, subject, message, date: json.date || new Date().toISOString().slice(0, 10) };
+        const payload = { name, email, sector: sector || 'National / General', category, subject, message };
+        const result = await postToEdgeFunction('submit-feedback', { ...payload, hp: '' });
+        const receipt = {
+          ...payload,
+          id: (result && result.id) || `FB-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+          date: (result && result.date) || new Date().toISOString().slice(0, 10),
+        };
+        if (!result) {
+          // Edge Function not available: save straight to the database for the admin dashboard
+          const { error } = await _supabase.from('feedback_submissions').insert({
+            ...payload, id: receipt.id, submitted_date: receipt.date, status: 'new', email_status: 'logged_only',
+          });
+          if (error) throw error;
+        }
+        lastFeedbackReceipt = receipt;
         renderApp();
-        showToast(json.message || 'Feedback submitted to the Task Force secretariat.');
+        showToast((result && result.message) || 'Feedback submitted to the Task Force secretariat.');
       } catch (err) {
-        // Graceful fallback: log locally so no inquiry is lost
-        const entry = { id: 'FB-' + Date.now(), name, email, sector: sector || 'National / General', category, subject, message, date: new Date().toISOString().slice(0, 10) };
-        state.feedbackLog.unshift(entry);
-        saveState();
-        lastFeedbackReceipt = entry;
-        renderApp();
-        showToast('Could not reach the server — feedback saved locally for review.', 'info');
-        console.warn('submit-feedback edge function error:', err.message);
+        // Keep the form as typed so nothing is lost, and say clearly that it was not sent
+        console.warn('Feedback submit error:', err.message);
+        showToast(err.userMessage || 'Your message was NOT sent. Check your connection and try again, or email ootc.climatechangetaskforce@gmail.com.', 'alert');
       } finally {
         if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Submit Feedback'; }
       }
@@ -2751,7 +2842,7 @@
 
             <div class="framed-card p-5 shadow-sm text-xs text-slate-600 space-y-2">
               <div class="font-bold text-slate-900 text-sm">Submission Notice</div>
-              <p>In this standalone browser version, submissions are saved inside the Admin CMS <strong>Feedback &amp; Subscribers</strong> backup log. Use the <strong>Send via Email App</strong> button after submitting to dispatch directly from your mail client.</p>
+              <p>Submissions are saved in the Task Force portal for the secretariat to review. Keep the reference number shown after you submit. You can also use <strong>Send Copy via Email App</strong>.</p>
             </div>
           </div>
 
@@ -2780,7 +2871,7 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label for="fb-name" class="block text-xs font-bold text-slate-700 mb-1">Full Name *</label>
-                  <input id="fb-name" type="text" required placeholder="Juan Dela Cruz" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                  <input id="fb-name" type="text" required maxlength="200" placeholder="Juan Dela Cruz" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
                 </div>
                 <div>
                   <label for="fb-email" class="block text-xs font-bold text-slate-700 mb-1">Email Address *</label>
@@ -2811,12 +2902,12 @@
 
               <div>
                 <label for="fb-subject" class="block text-xs font-bold text-slate-700 mb-1">Subject *</label>
-                <input id="fb-subject" type="text" required placeholder="Brief subject of your message" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                <input id="fb-subject" type="text" required maxlength="250" placeholder="Brief subject of your message" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
               </div>
 
               <div>
                 <label for="fb-message" class="block text-xs font-bold text-slate-700 mb-1">Message *</label>
-                <textarea id="fb-message" rows="5" required placeholder="Share your inquiry, observation, or suggestion..." class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900"></textarea>
+                <textarea id="fb-message" rows="5" required maxlength="5000" placeholder="Share your inquiry, observation, or suggestion..." class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900"></textarea>
               </div>
 
               <button type="submit" class="w-full sm:w-auto px-6 py-2.5 rounded-lg text-sm font-bold text-white hover:opacity-90 transition shadow-sm" style="background-color:${THEME_COLORS.feedback}">
@@ -2859,7 +2950,7 @@
         regionId: null,
         specialCommandId: null,
         photoUrl: '',
-        attachmentName: i.fileName || ''
+        attachmentName: ATTACHMENTS_ENABLED ? (i.fileName || '') : ''
       }));
 
       return [...postRecords, ...issuanceRecords].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
@@ -2995,11 +3086,11 @@
                 </select>
               </div>
               <div class="md:col-span-2">
-                <label for="archive-attach" class="block text-xs font-bold text-slate-700 mb-1">Attachment</label>
+                <label for="archive-attach" class="block text-xs font-bold text-slate-700 mb-1">${ATTACHMENTS_ENABLED ? 'Attachment' : 'Photo'}</label>
                 <select id="archive-attach" onchange="setArchiveFilter('attachment', this.value)" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white">
                   <option value="all" ${archiveFilters.attachment === 'all' ? 'selected' : ''}>Any</option>
                   <option value="photo" ${archiveFilters.attachment === 'photo' ? 'selected' : ''}>With Photo</option>
-                  <option value="document" ${archiveFilters.attachment === 'document' ? 'selected' : ''}>With Document</option>
+                  ${ATTACHMENTS_ENABLED ? `<option value="document" ${archiveFilters.attachment === 'document' ? 'selected' : ''}>With Document</option>` : ''}
                 </select>
               </div>
               <div class="md:col-span-2 flex items-end">
@@ -3078,6 +3169,7 @@
 
         _sbSession = data.session;
         state.adminSession = !!adminRow;
+        _adminRole = adminRow ? adminRow.role : '';
         saveState();
         await loadAllFromSupabase();
         closeModal();
@@ -3140,6 +3232,7 @@
 
         _sbSession = data.session;
         state.adminSession = true;
+        _adminRole = adminRow.role;
         saveState();
         await loadAllFromSupabase();
         renderApp();
@@ -3151,11 +3244,21 @@
       }
     }
 
+    // Removes admin-only data from memory and from this browser's storage
+    function clearAdminData() {
+      _adminRole = '';
+      state.adminSession = false;
+      state.draftPosts = [];
+      state.feedbackLog = [];
+      state.subscribers = [];
+      state.portalUsers = [];
+      saveState();
+    }
+
     async function adminLogout() {
       await _supabase.auth.signOut();
       _sbSession = null;
-      state.adminSession = false;
-      saveState();
+      clearAdminData();
       renderApp();
       updateNavAuthState();
       showToast('Signed out.', 'info');
@@ -3871,9 +3974,7 @@
       const refType = isRegion ? 'regional' : 'special';
       const linkedNodes = state.orgNodes.filter(n => n.refType === refType && n.refId === id);
       const removedNodeIds = new Set(linkedNodes.map(n => n.id));
-      const safeDefaultParent = state.orgNodes.find(n => !removedNodeIds.has(n.id) && n.id === 'EXEC-CMD')?.id
-        || state.orgNodes.find(n => !removedNodeIds.has(n.id) && n.id === 'EXEC-DG')?.id
-        || null;
+      const safeDefaultParent = getDefaultCommandParentId(removedNodeIds);
 
       const keptPostsCount = state.posts.filter(p => isRegion ? p.regionId === id : p.specialCommandId === id).length;
 
@@ -4308,6 +4409,7 @@
 
     async function loadAllFromSupabase() {
       await Promise.all([
+        loadSiteSettingsFromSupabase(),
         loadPostsFromSupabase(),
         loadIssuancesFromSupabase(),
         loadRegionsFromSupabase(),
@@ -4319,22 +4421,67 @@
         await Promise.all([
           loadFeedbackFromSupabase(),
           loadSubscribersFromSupabase(),
-          loadUsersFromSupabase(),
+          _adminRole === 'super_admin' ? loadUsersFromSupabase() : null,
         ]);
       }
     }
 
+
+    async function loadSiteSettingsFromSupabase() {
+      try {
+        const { data, error } = await _supabase.from('site_settings').select('*').eq('id', 1).maybeSingle();
+        if (error) throw error;
+        if (!data) return;
+        state.customLogoReset  = Boolean(data.custom_logo_reset);
+        state.siteLogoUrl      = data.site_logo_url || (data.custom_logo_reset ? '' : DEFAULT_LOGO_PATH);
+        state.siteLogoFit      = data.site_logo_fit === 'cover' ? 'cover' : 'contain';
+        state.siteLogoAlt      = data.site_logo_alt || 'CCTF Philippines Official Seal';
+        state.siteLogoFileName = data.site_logo_file_name || '';
+        state.whoAreWePhotoUrl     = data.who_are_we_photo_url || DEFAULT_WHO_PHOTO_URL;
+        state.whoAreWePhotoCaption = data.who_are_we_photo_caption || DEFAULT_WHO_CAPTION;
+        saveState();
+        updateSiteLogos();
+      } catch (err) {
+        console.warn('loadSiteSettingsFromSupabase:', err.message);
+      }
+    }
+
+    // Saves branding for every visitor. Restores the previous values if the save fails.
+    async function saveBranding(changes, successMessage) {
+      const previous = {};
+      Object.keys(changes).forEach(key => { previous[key] = state[key]; });
+      Object.assign(state, changes);
+      try {
+        const { data, error } = await _supabase.from('site_settings').update({
+          site_logo_url:            state.siteLogoUrl === DEFAULT_LOGO_PATH ? '' : state.siteLogoUrl,
+          site_logo_fit:            state.siteLogoFit,
+          site_logo_alt:            state.siteLogoAlt,
+          site_logo_file_name:      state.siteLogoFileName,
+          custom_logo_reset:        Boolean(state.customLogoReset),
+          who_are_we_photo_url:     state.whoAreWePhotoUrl,
+          who_are_we_photo_caption: state.whoAreWePhotoCaption,
+        }).eq('id', 1).select('id');
+        if (error) throw error;
+        if (!data || data.length === 0) throw new Error('Site settings were not saved. Sign in again and retry.');
+        saveState();
+        showToast(successMessage);
+      } catch (err) {
+        Object.assign(state, previous);
+        showToast(err.message || 'Could not save site settings.', 'alert');
+      }
+      updateSiteLogos();
+      renderApp();
+    }
 
     async function loadPostsFromSupabase() {
       try {
         const { data, error } = await _supabase
           .from('posts')
           .select('*')
-          .eq('status', 'published')
           .order('published_date', { ascending: false });
         if (error) throw error;
         // Map DB column names → app state shape
-        state.posts = (data || []).map(r => ({
+        const allPosts = (data || []).map(r => ({
           id:              r.id,
           category:        r.category,
           title:           r.title,
@@ -4345,11 +4492,14 @@
           specialCommandId:r.special_command_id || null,
           office:          r.office          || '',
           photoUrl:        r.photo_url       || '',
-          attachmentName:  r.attachment_name || '',
-          attachmentType:  r.attachment_type || '',
-          attachmentUrl:   r.attachment_url  || '',
+          attachmentName:  ATTACHMENTS_ENABLED ? (r.attachment_name || '') : '',
+          attachmentType:  ATTACHMENTS_ENABLED ? (r.attachment_type || '') : '',
+          attachmentUrl:   ATTACHMENTS_ENABLED ? (r.attachment_url || '') : '',
           status:          r.status          || 'published',
         }));
+        // Row-Level Security returns drafts to admins only; public pages read state.posts
+        state.posts = allPosts.filter(p => p.status !== 'draft');
+        state.draftPosts = allPosts.filter(p => p.status === 'draft');
         saveState();
       } catch (err) {
         console.warn('loadPostsFromSupabase:', err.message);
@@ -4371,8 +4521,8 @@
           docType:    r.doc_type     || '',
           title:      r.title        || '',
           summary:    r.summary      || '',
-          fileName:   r.file_name    || '',
-          fileUrl:    r.file_url     || '',
+          fileName:   ATTACHMENTS_ENABLED ? (r.file_name || '') : '',
+          fileUrl:    ATTACHMENTS_ENABLED ? (r.file_url || '') : '',
         }));
         saveState();
       } catch (err) {
@@ -4394,8 +4544,9 @@
       const summary = document.getElementById('cms-post-summary').value.trim();
       const body = document.getElementById('cms-post-body').value.trim() || summary;
       const photoUrlInput = document.getElementById('cms-post-photo-url').value.trim();
-      const attachmentName = document.getElementById('cms-post-attach-name').value.trim();
-      const attachmentType = document.getElementById('cms-post-attach-type').value;
+      const attachmentName = document.getElementById('cms-post-attach-name')?.value.trim() || '';
+      const attachmentType = document.getElementById('cms-post-attach-type')?.value || '';
+      const attachmentFile = document.getElementById('cms-post-attach-file')?.files[0] || null;
       const notify = document.getElementById('cms-post-notify').checked;
 
       if (!title || !summary) {
@@ -4408,6 +4559,10 @@
         return;
       }
 
+      if (attachmentName && !attachmentFile) {
+        showToast('Choose the document file to attach, or clear the document name.', 'alert');
+        return;
+      }
       const submitBtn = e.target.querySelector('button[type="submit"]');
       if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Publishing…'; }
 
@@ -4415,6 +4570,7 @@
         const resolvedPhotoUrl = pendingPostPhotoDataUrl || photoUrlInput || '';
         const postId = 'POST-' + Date.now();
 
+        const attachmentUrl = attachmentFile ? await uploadDocument('post-media', 'documents', attachmentFile) : '';
         const { error } = await _supabase.from('posts').insert({
           id:                 postId,
           category,
@@ -4426,9 +4582,9 @@
           special_command_id: specialCommandId || null,
           office:             office || categoryMeta(category).label,
           photo_url:          resolvedPhotoUrl,
-          attachment_name:    attachmentName,
-          attachment_type:    attachmentName ? attachmentType : '',
-          attachment_url:     '',
+          attachment_name:    attachmentFile ? (attachmentName || attachmentFile.name) : '',
+          attachment_type:    attachmentFile ? attachmentType : '',
+          attachment_url:     attachmentUrl,
           status:             'published',
         });
 
@@ -4469,7 +4625,7 @@
      * POSTS — UPDATE (edit existing)
      *************************************************************************/
     function openEditPostModal(postId) {
-      const p = state.posts.find(item => item.id === postId);
+      const p = findPost(postId);
       if (!p) return;
       const meta = categoryMeta(p.category);
       const bodyHtml = `
@@ -4516,11 +4672,25 @@
             <label class="block text-xs font-bold text-slate-700 mb-1">Full Article Body</label>
             <textarea id="ep-body" rows="4" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs">${escapeHtml(p.body || '')}</textarea>
           </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+            <label for="ep-photo-file" class="block font-bold text-slate-700">Cover Photo</label>
+            <p class="text-slate-500">${p.photoUrl ? 'This post has a photo. Choose a file to replace it.' : 'No photo yet.'}</p>
+            <input id="ep-photo-file" type="file" accept="image/png,image/jpeg,image/webp" class="w-full text-[11px]" />
+            ${p.photoUrl ? '<label class="flex items-center gap-2"><input id="ep-photo-remove" type="checkbox" /> Remove current photo</label>' : ''}
+          </div>
+          ${ATTACHMENTS_ENABLED ? `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+            <label for="ep-doc-file" class="block font-bold text-slate-700">Document</label>
+            <p class="text-slate-500 break-all">${p.attachmentName ? `Current: ${escapeHtml(p.attachmentName)}${p.attachmentUrl ? '' : ' (name only, no file)'}. Choose a file to replace it.` : 'No document yet.'}</p>
+            <input id="ep-doc-file" type="file" accept="${DOCUMENT_ACCEPT}" class="w-full text-[11px]" />
+            ${p.attachmentName ? '<label class="flex items-center gap-2"><input id="ep-doc-remove" type="checkbox" /> Remove current document</label>' : ''}
+          </div>
+          ` : ''}
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Status</label>
             <select id="ep-status" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white">
               <option value="published" ${p.status !== 'draft' ? 'selected' : ''}>Published</option>
-              <option value="draft" ${p.status === 'draft' ? 'selected' : ''}>Draft</option>
+              <option value="draft" ${p.status === 'draft' ? 'selected' : ''}>Draft (hidden from public)</option>
             </select>
           </div>
         </form>
@@ -4550,13 +4720,33 @@
       const body            = document.getElementById('ep-body').value.trim() || summary;
       const status          = document.getElementById('ep-status').value;
 
+      const photoFile   = document.getElementById('ep-photo-file').files[0] || null;
+      const docFile     = document.getElementById('ep-doc-file')?.files[0] || null;
+      const removePhoto = Boolean(document.getElementById('ep-photo-remove')?.checked);
+      const removeDoc   = Boolean(document.getElementById('ep-doc-remove')?.checked);
       if (!title || !summary) { showToast('Title and summary are required.', 'alert'); return; }
 
       const submitBtn = document.querySelector('button[form="edit-post-form"]');
       if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Saving…'; }
 
       try {
+        const media = {};
+        if (photoFile) {
+          if (!['image/png', 'image/jpeg', 'image/webp'].includes(photoFile.type)) throw new Error('Please select a PNG, JPG, or WebP photo.');
+          if (photoFile.size > 5 * 1024 * 1024) throw new Error('Photo exceeds 5 MB. Please choose a smaller image.');
+          media.photo_url = await uploadToStorage('post-media', `posts/${postId}-${Date.now()}.webp`, await optimizeImageFile(photoFile, 960, 0.84), photoFile.type);
+        } else if (removePhoto) {
+          media.photo_url = '';
+        }
+        if (docFile) {
+          media.attachment_url  = await uploadDocument('post-media', 'documents', docFile);
+          media.attachment_name = docFile.name;
+          media.attachment_type = 'Document Attachment';
+        } else if (removeDoc) {
+          Object.assign(media, { attachment_url: '', attachment_name: '', attachment_type: '' });
+        }
         const { error } = await _supabase.from('posts').update({
+          ...media,
           category,
           title,
           summary,
@@ -4686,7 +4876,7 @@
         });
         if (error) throw error;
 
-        if (parentNode) orgExpanded.add(parentNode.id);
+        if (parentNode) ensureOrgExpanded().add(parentNode.id);
         adminOrgTierFilter = level;
         await loadOrgNodesFromSupabase();
         renderApp();
@@ -4701,7 +4891,7 @@
     function openEditOrgNodeModal(nodeId) {
       const node = state.orgNodes.find(n => n.id === nodeId);
       if (!node) return;
-      const isRootDg = node.id === 'EXEC-DG';
+      const isRootDg = getTierRank(node.level) === 1 && isProtectedOrgRoot(node);
       const bodyHtml = `
         <form id="edit-org-node-form" onsubmit="handleSaveOrgNodeEdit(event, '${node.id}')" class="space-y-3">
           <div>
@@ -4738,7 +4928,7 @@
       e.preventDefault();
       const node = state.orgNodes.find(n => n.id === nodeId);
       if (!node) return;
-      const isRootDg = node.id === 'EXEC-DG';
+      const isRootDg = getTierRank(node.level) === 1 && isProtectedOrgRoot(node);
       const newName = document.getElementById('edit-org-name').value.trim();
       const newRole = document.getElementById('edit-org-role').value.trim();
       const newLevel = isRootDg ? 'director_general' : normalizeOrgLevel(document.getElementById('edit-org-level').value);
@@ -4844,12 +5034,12 @@
     }
 
     async function deleteOrgNode(nodeId) {
-      if (nodeId === 'EXEC-DG' || nodeId === 'EXEC-CMD') {
-        showToast('Executive root nodes cannot be deleted.', 'alert');
-        return;
-      }
       const target = state.orgNodes.find(n => n.id === nodeId);
       if (!target) return;
+      if (isProtectedOrgRoot(target)) {
+        showToast('The Director General and Commandant positions cannot be deleted. Use Edit / Tier to change the name.', 'alert');
+        return;
+      }
 
       // If linked to a region/command, go through the proper delete modal
       if (target.refType === 'regional' && target.refId && state.regions.some(r => r.id === target.refId)) {
@@ -4864,17 +5054,21 @@
       if (!confirm(`Delete "${target.name}" from the Org Chart? Sub-units will be reassigned upward.`)) return;
 
       try {
-        const fallbackParent = target.parentId || 'EXEC-DG';
+        const fallbackParent = target.parentId || getDefaultCommandParentId(new Set([nodeId]));
         // Re-parent direct children first
         const children = state.orgNodes.filter(n => n.parentId === nodeId);
         for (const child of children) {
-          await _supabase.from('org_nodes').update({ parent_id: fallbackParent }).eq('id', child.id);
+          const newParent = state.orgNodes.find(n => n.id === fallbackParent);
+          const { error: moveErr } = await _supabase.from('org_nodes')
+            .update({ parent_id: isValidOrgHierarchyParent(child.level, newParent, child.id) && newParent ? newParent.id : null })
+            .eq('id', child.id);
+          if (moveErr) throw moveErr;
         }
         // Delete org_staff via FK cascade, then the node itself
         const { error } = await _supabase.from('org_nodes').delete().eq('id', nodeId);
         if (error) throw error;
 
-        orgExpanded.delete(nodeId);
+        ensureOrgExpanded().delete(nodeId);
         orgExpandedStaff.delete(nodeId);
         adminOpenStaffNodes.delete(nodeId);
         await loadOrgNodesFromSupabase();
@@ -4929,9 +5123,10 @@
     }
 
     async function removeStaffMember(nodeId, staffId) {
+      const node   = state.orgNodes.find(n => n.id === nodeId);
+      const target = node?.staff?.find(s => s.id === staffId);
+      if (!confirm(`Remove ${target ? `"${target.name}"` : 'this staff member'} permanently?`)) return;
       try {
-        const node   = state.orgNodes.find(n => n.id === nodeId);
-        const target = node?.staff?.find(s => s.id === staffId);
         const { error } = await _supabase.from('org_staff').delete().eq('id', staffId);
         if (error) throw error;
         adminOpenStaffNodes.add(nodeId);
@@ -5045,18 +5240,24 @@
       const docType   = document.getElementById('cms-iss-type').value;
       const title     = document.getElementById('cms-iss-title').value.trim();
       const summary   = document.getElementById('cms-iss-summary').value.trim();
-      const customFile = document.getElementById('cms-iss-file').value.trim();
+      const customFile = document.getElementById('cms-iss-file')?.value.trim() || '';
 
       if (!number || !title || !summary) {
         showToast('Number, title, and summary are required.', 'alert');
         return;
       }
 
+      const docFile = document.getElementById('cms-iss-upload')?.files[0] || null;
+      if (customFile && !docFile) {
+        showToast('Choose the document file to attach, or clear the document name.', 'alert');
+        return;
+      }
       const submitBtn = e.target.querySelector('button[type="submit"]');
       if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Publishing…'; }
 
       try {
         const issId = 'ISS-' + Date.now();
+        const fileUrl = docFile ? await uploadDocument('issuances', 'documents', docFile) : '';
         const { error } = await _supabase.from('issuances').insert({
           id:          issId,
           date_issued: dateIssued,
@@ -5065,8 +5266,8 @@
           doc_type:    docType,
           title,
           summary,
-          file_name:   customFile || `${number.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`,
-          file_url:    '',
+          file_name:   docFile ? (customFile || docFile.name) : '',
+          file_url:    fileUrl,
         });
         if (error) throw error;
         await loadIssuancesFromSupabase();
@@ -5113,10 +5314,16 @@
             <label class="block text-xs font-bold text-slate-700 mb-1">Summary *</label>
             <textarea id="ei-summary" rows="3" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs">${escapeHtml(item.summary)}</textarea>
           </div>
+          ${ATTACHMENTS_ENABLED ? `
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Document File Label</label>
+            <label for="ei-upload" class="block text-xs font-bold text-slate-700 mb-1">Document</label>
+            <p class="text-[11px] text-slate-500 mb-1 break-all">${item.fileUrl ? `Current: ${escapeHtml(item.fileName)}. Choose a file to replace it.` : 'No file attached yet.'}</p>
+            <input id="ei-upload" type="file" accept="${DOCUMENT_ACCEPT}" class="w-full text-[11px] mb-2" />
+            ${item.fileUrl ? '<label class="flex items-center gap-2 text-xs mb-2"><input id="ei-remove" type="checkbox" /> Remove current document</label>' : ''}
+            <label for="ei-file" class="block text-xs font-bold text-slate-700 mb-1">Document Name</label>
             <input id="ei-file" type="text" value="${escapeHtml(item.fileName || '')}" placeholder="e.g., MC-2026-015.pdf" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" />
           </div>
+          ` : ''}
         </form>
       `;
       const footerHtml = `
@@ -5134,18 +5341,34 @@
       const docType   = document.getElementById('ei-type').value;
       const title     = document.getElementById('ei-title').value.trim();
       const summary   = document.getElementById('ei-summary').value.trim();
-      const fileName  = document.getElementById('ei-file').value.trim();
+      const fileName  = document.getElementById('ei-file')?.value.trim() || '';
 
       if (!number || !title || !summary) { showToast('Number, title, and summary are required.', 'alert'); return; }
 
+      const docFile   = document.getElementById('ei-upload')?.files[0] || null;
+      const removeDoc = Boolean(document.getElementById('ei-remove')?.checked);
+      const current   = state.issuances.find(i => i.id === issuanceId) || {};
       const submitBtn = document.querySelector('button[form="edit-iss-form"]');
       if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Saving…'; }
 
       try {
+        let file_url  = current.fileUrl || '';
+        let file_name = fileName;
+        if (docFile) {
+          file_url  = await uploadDocument('issuances', 'documents', docFile);
+          // Keep a newly typed name; otherwise use the new file's own name
+          file_name = fileName && fileName !== current.fileName ? fileName : docFile.name;
+        } else if (removeDoc) {
+          file_url  = '';
+          file_name = '';
+        } else if (file_url && !file_name) {
+          file_name = current.fileName;
+        }
         const { error } = await _supabase.from('issuances').update({
           number, date_issued: dateIssued, office,
           doc_type: docType, title, summary,
-          file_name: fileName || `${number.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`,
+          // While attachments are on hold, leave any saved file details untouched
+          ...(ATTACHMENTS_ENABLED ? { file_name, file_url } : {}),
         }).eq('id', issuanceId);
         if (error) throw error;
         await loadIssuancesFromSupabase();
@@ -5297,27 +5520,12 @@
         return;
       }
 
-      const prevState = {
-        siteLogoUrl: state.siteLogoUrl,
-        siteLogoFileName: state.siteLogoFileName,
-        customLogoReset: state.customLogoReset
-      };
-
       try {
-        const optimizedDataUrl = await optimizeLogoFile(file);
-        state.siteLogoUrl = optimizedDataUrl;
-        state.siteLogoFileName = file.name || 'uploaded-logo';
-        state.customLogoReset = false;
-        if (!saveState()) {
-          state.siteLogoUrl = prevState.siteLogoUrl;
-          state.siteLogoFileName = prevState.siteLogoFileName;
-          state.customLogoReset = prevState.customLogoReset;
-          if (inputEl) inputEl.value = '';
-          return;
-        }
-        updateSiteLogos();
-        renderApp();
-        showToast(`Website logo updated to "${state.siteLogoFileName}".`);
+        const optimized = await optimizeLogoFile(file);
+        const ext = (optimized.match(/^data:image\/(png|jpeg|webp|svg)/) || [])[1] || 'png';
+        const url = await uploadToStorage('site-branding', `logo/${Date.now()}.${ext}`, optimized, mime);
+        const label = file.name || 'uploaded-logo';
+        await saveBranding({ siteLogoUrl: url, siteLogoFileName: label, customLogoReset: false }, `Website logo updated to "${label}".`);
       } catch (err) {
         showToast(err && err.message ? err.message : 'Failed to process the selected logo image.', 'alert');
       } finally {
@@ -5352,11 +5560,8 @@
     }
 
     function setLogoFitMode(mode) {
-      state.siteLogoFit = mode === 'cover' ? 'cover' : 'contain';
-      saveState();
-      updateSiteLogos();
-      renderApp();
-      showToast(state.siteLogoFit === 'cover' ? 'Logo framing set to Fill Circle.' : 'Logo framing set to Fit Entire Logo.');
+      const fit = mode === 'cover' ? 'cover' : 'contain';
+      return saveBranding({ siteLogoFit: fit }, fit === 'cover' ? 'Logo framing set to Fill Circle.' : 'Logo framing set to Fit Entire Logo.');
     }
 
     function handleLogoPathSave(e) {
@@ -5367,15 +5572,11 @@
 
       const val = pathInput.value.trim();
       const altVal = altInput ? altInput.value.trim() : '';
-      const prevAlt = state.siteLogoAlt;
-      if (altVal) state.siteLogoAlt = altVal;
+      const siteLogoAlt = altVal || state.siteLogoAlt;
 
       if (!val) {
-        if (altVal && altVal !== prevAlt) {
-          saveState();
-          updateSiteLogos();
-          renderApp();
-          showToast('Logo alt text updated.');
+        if (siteLogoAlt !== state.siteLogoAlt) {
+          saveBranding({ siteLogoAlt }, 'Logo alt text updated.');
           return;
         }
         showToast('Enter a relative path (e.g., ./cctf-logo.png) or HTTPS URL, or upload a file above.', 'alert');
@@ -5389,37 +5590,24 @@
         showToast('Please enter a valid HTTPS URL or relative image path.', 'alert');
         return;
       }
-      state.siteLogoUrl = val;
-      state.siteLogoFileName = '';
-      state.customLogoReset = false;
-      saveState();
-      updateSiteLogos();
-      renderApp();
-      showToast('Logo path and branding settings saved.');
+      const unchanged = val === state.siteLogoUrl;
+      saveBranding({
+        siteLogoAlt,
+        siteLogoUrl: val,
+        siteLogoFileName: unchanged ? state.siteLogoFileName : '',
+        customLogoReset: false
+      }, 'Logo path and branding settings saved.');
     }
 
     function restoreDefaultLogoPath() {
-      state.siteLogoUrl = DEFAULT_LOGO_PATH;
-      state.siteLogoFileName = '';
-      state.siteLogoFit = 'contain';
-      state.customLogoReset = false;
-      saveState();
-      updateSiteLogos();
-      renderApp();
-      showToast('Restored default seal file path.');
+      return saveBranding({ siteLogoUrl: DEFAULT_LOGO_PATH, siteLogoFileName: '', siteLogoFit: 'contain', customLogoReset: false }, 'Restored default seal file path.');
     }
 
     function resetSiteLogo() {
-      state.siteLogoUrl = '';
-      state.siteLogoFileName = '';
-      state.customLogoReset = true;
-      saveState();
-      updateSiteLogos();
-      renderApp();
-      showToast('Restored built-in official Task Force seal.');
+      return saveBranding({ siteLogoUrl: '', siteLogoFileName: '', customLogoReset: true }, 'Restored built-in official Task Force seal.');
     }
 
-    function handleWhoAreWePhotoUpload(inputEl) {
+    async function handleWhoAreWePhotoUpload(inputEl) {
       const file = inputEl && inputEl.files && inputEl.files[0];
       if (!file) return;
       const allowedTypes = ['image/png', 'image/jpeg', 'image/webp'];
@@ -5433,20 +5621,15 @@
         inputEl.value = '';
         return;
       }
+      showToast('Uploading photo…', 'info');
       try {
-        const reader = new FileReader();
-        reader.onload = function(ev) {
-          state.whoAreWePhotoUrl = ev.target.result;
-          saveState();
-          renderApp();
-          showToast('Who Are We? section photo updated.');
-        };
-        reader.onerror = function() {
-          showToast('Could not read the selected photo file.', 'alert');
-        };
-        reader.readAsDataURL(file);
+        const optimized = await optimizeImageFile(file, 1600, 0.86);
+        const url = await uploadToStorage('site-branding', `who-are-we/${Date.now()}.webp`, optimized, file.type);
+        await saveBranding({ whoAreWePhotoUrl: url }, 'Who Are We? section photo updated.');
       } catch (err) {
-        showToast('Failed to process the selected photo.', 'alert');
+        showToast(err.message || 'Failed to process the selected photo.', 'alert');
+      } finally {
+        inputEl.value = '';
       }
     }
 
@@ -5461,21 +5644,14 @@
         showToast('Local computer paths (C:\\... or file://) are blocked by browsers. Use Upload Photo instead, or place the image beside index.html and enter ./filename.jpg.', 'alert');
         return;
       }
-      if (urlVal) {
-        state.whoAreWePhotoUrl = urlVal;
-      }
-      state.whoAreWePhotoCaption = capInput.value.trim() || DEFAULT_WHO_CAPTION;
-      saveState();
-      renderApp();
-      showToast('Who Are We? photo settings saved.');
+      saveBranding({
+        whoAreWePhotoUrl: urlVal || state.whoAreWePhotoUrl,
+        whoAreWePhotoCaption: capInput.value.trim() || DEFAULT_WHO_CAPTION
+      }, 'Who Are We? photo settings saved.');
     }
 
     function resetWhoAreWePhoto() {
-      state.whoAreWePhotoUrl = DEFAULT_WHO_PHOTO_URL;
-      state.whoAreWePhotoCaption = DEFAULT_WHO_CAPTION;
-      saveState();
-      renderApp();
-      showToast('Restored default Who Are We? photo.');
+      return saveBranding({ whoAreWePhotoUrl: DEFAULT_WHO_PHOTO_URL, whoAreWePhotoCaption: DEFAULT_WHO_CAPTION }, 'Restored default Who Are We? photo.');
     }
 
     function renderAdminPage() {
@@ -5493,8 +5669,9 @@
         { id: 'issuances',label: 'Issuances' },
         { id: 'branding', label: 'Site Logo & Photos' },
         { id: 'logs',     label: `Feedback (${(state.feedbackLog || []).length}) & Subscribers (${(state.subscribers || []).length})` },
-        { id: 'users',    label: `Users (${(state.portalUsers || []).length})` },
+        ...(_adminRole === 'super_admin' ? [{ id: 'users', label: `Users (${(state.portalUsers || []).length})` }] : []),
       ];
+      if (!tabs.some(t => t.id === adminTab)) adminTab = 'posts';
 
       return `
         <div class="bg-slate-900 text-white py-6 px-4 sm:px-6 lg:px-8">
@@ -5505,6 +5682,7 @@
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" onclick="goToLogoSettings()" class="px-3.5 py-2 rounded-lg text-xs font-bold text-slate-950 hover:opacity-90 transition shadow-sm" style="background-color: var(--accent-interactive);">Change Logo</button>
+              <button type="button" onclick="openChangePasswordModal()" class="px-3.5 py-2 rounded-lg bg-white text-slate-900 text-xs font-bold hover:bg-slate-100 transition">Change Password</button>
               <button type="button" onclick="adminLogout()" class="px-3.5 py-2 rounded-lg bg-white text-slate-900 text-xs font-bold hover:bg-slate-100 transition">Sign Out</button>
             </div>
           </div>
@@ -5577,10 +5755,16 @@
                   </div>
                   <input id="cms-post-photo-url" type="text" placeholder="Or paste hosted image URL (https://...)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-[11px] bg-white" />
                 </div>
+                ${ATTACHMENTS_ENABLED ? `
+                <div>
+                  <label for="cms-post-attach-file" class="block text-xs font-bold text-slate-700 mb-1">Attach Document (optional)</label>
+                  <input id="cms-post-attach-file" type="file" accept="${DOCUMENT_ACCEPT}" class="w-full text-[11px] text-slate-600" />
+                  <p class="text-[11px] text-slate-500 mt-1">PDF, Word, Excel, or PowerPoint, up to 25 MB.</p>
+                </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label for="cms-post-attach-name" class="block text-xs font-bold text-slate-700 mb-1">Document Label (opt.)</label>
-                    <input id="cms-post-attach-name" type="text" placeholder="e.g., Report_2026.pdf" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+                    <label for="cms-post-attach-name" class="block text-xs font-bold text-slate-700 mb-1">Document Name (opt.)</label>
+                    <input id="cms-post-attach-name" type="text" placeholder="Blank = file name" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" />
                   </div>
                   <div>
                     <label for="cms-post-attach-type" class="block text-xs font-bold text-slate-700 mb-1">Document Type</label>
@@ -5592,6 +5776,7 @@
                     </select>
                   </div>
                 </div>
+                ` : ''}
                 <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer pt-1">
                   <input id="cms-post-notify" type="checkbox" class="rounded border-slate-300" />
                   <span>Queue alert notification to subscribers (${state.subscribers.length})</span>
@@ -5600,17 +5785,18 @@
               </form>
 
               <div class="lg:col-span-7 framed-card p-5 shadow-sm space-y-3">
-                <h2 class="font-extrabold text-slate-900 text-base">Published Postings (${state.posts.length})</h2>
+                <h2 class="font-extrabold text-slate-900 text-base">Postings (${state.posts.length} published${state.draftPosts.length ? `, ${state.draftPosts.length} draft` : ''})</h2>
                 <div class="space-y-2.5 max-h-[620px] overflow-y-auto pr-1">
-                  ${state.posts.length === 0 ? `
+                  ${state.posts.length + state.draftPosts.length === 0 ? `
                     <p class="text-xs text-slate-500">No postings published yet.</p>
-                  ` : state.posts.map(p => {
+                  ` : [...state.draftPosts, ...state.posts].map(p => {
                     const meta = categoryMeta(p.category);
                     return `
                       <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex items-start justify-between gap-3">
                         <div class="min-w-0">
                           <div class="flex flex-wrap items-center gap-1.5 text-[10px] mb-1">
                             <span class="px-2 py-0.5 rounded-full font-bold text-white" style="background-color:${meta.color}">${escapeHtml(meta.label)}</span>
+                            ${p.status === 'draft' ? '<span class="px-2 py-0.5 rounded-full font-bold bg-amber-100 text-amber-900">Draft (hidden from public)</span>' : ''}
                             <span class="text-slate-500">${escapeHtml(p.date)}</span>
                             ${p.regionId ? `<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 font-semibold">${escapeHtml(p.regionId)}</span>` : ''}
                             ${p.specialCommandId ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-semibold">${escapeHtml(p.specialCommandId)}</span>` : ''}
@@ -5663,7 +5849,7 @@
                 <div>
                   <label for="org-new-parent" class="block text-xs font-bold text-slate-700 mb-1">Reports To (Higher Tier)</label>
                   <select id="org-new-parent" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white">
-                    ${renderValidParentOptionsHtml('executive_commanders', 'EXEC-CMD')}
+                    ${renderValidParentOptionsHtml('executive_commanders', getDefaultCommandParentId())}
                   </select>
                   <p id="org-new-hierarchy-hint" class="text-[11px] text-slate-500 mt-1">${escapeHtml(getHierarchyHintText('executive_commanders'))}</p>
                 </div>
@@ -5733,7 +5919,7 @@
                               <input type="file" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="updateOrgNodePhoto('${n.id}', this)" />
                             </label>
                             ${n.photoUrl ? `<button type="button" onclick="removeOrgNodePhoto('${n.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-[11px] font-semibold">Clear Photo</button>` : ''}
-                            ${n.id !== 'EXEC-DG' && n.id !== 'EXEC-CMD' ? `<button type="button" onclick="deleteOrgNode('${n.id}')" class="px-2.5 py-1.5 rounded-lg text-white text-[11px] font-bold" style="background-color:${THEME_COLORS.alert}">Delete</button>` : ''}
+                            ${!isProtectedOrgRoot(n) ? `<button type="button" onclick="deleteOrgNode('${n.id}')" class="px-2.5 py-1.5 rounded-lg text-white text-[11px] font-bold" style="background-color:${THEME_COLORS.alert}">Delete</button>` : ''}
                           </div>
                         </div>
                         ${isStaffOpen ? renderAdminStaffPanel(n) : ''}
@@ -5782,10 +5968,17 @@
                   <label for="cms-iss-summary" class="block text-xs font-bold text-slate-700 mb-1">Summary *</label>
                   <textarea id="cms-iss-summary" rows="3" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"></textarea>
                 </div>
+                ${ATTACHMENTS_ENABLED ? `
                 <div>
-                  <label for="cms-iss-file" class="block text-xs font-bold text-slate-700 mb-1">Document File Label (optional)</label>
+                  <label for="cms-iss-upload" class="block text-xs font-bold text-slate-700 mb-1">Attach Document (optional)</label>
+                  <input id="cms-iss-upload" type="file" accept="${DOCUMENT_ACCEPT}" class="w-full text-[11px] text-slate-600" />
+                  <p class="text-[11px] text-slate-500 mt-1">PDF, Word, Excel, or PowerPoint, up to 25 MB.</p>
+                </div>
+                <div>
+                  <label for="cms-iss-file" class="block text-xs font-bold text-slate-700 mb-1">Document Name (optional)</label>
                   <input id="cms-iss-file" type="text" placeholder="e.g., MC-2026-015.pdf" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" />
                 </div>
+                ` : ''}
                 <button type="submit" class="w-full py-2.5 rounded-lg text-xs font-bold text-slate-900 hover:opacity-90" style="background-color:${THEME_COLORS.issuance}">Publish Issuance</button>
               </form>
 
@@ -5803,7 +5996,7 @@
                           <span class="text-slate-500">${escapeHtml(item.dateIssued)}</span>
                         </div>
                         <div class="font-bold text-slate-900 text-xs sm:text-sm">${escapeHtml(item.title)}</div>
-                        <div class="text-[11px] text-slate-500 truncate">${escapeHtml(item.office)} &bull; ${escapeHtml(item.fileName)}</div>
+                        <div class="text-[11px] text-slate-500 truncate">${escapeHtml(item.office)} ${ATTACHMENTS_ENABLED ? ` &bull; ${item.fileUrl ? escapeHtml(item.fileName) : 'No file attached'}` : ''}</div>
                       </div>
                       <div class="flex items-center gap-1.5 shrink-0">
                         <button type="button" onclick="openEditIssuanceModal('${item.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs font-semibold hover:bg-slate-100">Edit</button>
@@ -5979,7 +6172,7 @@
                         ${sub.status === 'unsubscribed' ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 text-[10px] font-bold">unsubscribed</span>` : ''}
                       </div>
                       ${sub.status !== 'unsubscribed' ? `
-                        <button type="button" onclick="deleteSubscriber('${escapeHtml(sub.id || '')}', '${escapeHtml(sub.token || '')}')" class="px-2.5 py-1 rounded text-white text-[10px] font-bold shrink-0 hover:opacity-90" style="background-color:${THEME_COLORS.alert}">Unsubscribe</button>
+                        <button type="button" onclick="deleteSubscriber('${escapeHtml(sub.id || '')}')" class="px-2.5 py-1 rounded text-white text-[10px] font-bold shrink-0 hover:opacity-90" style="background-color:${THEME_COLORS.alert}">Unsubscribe</button>
                       ` : ''}
                     </div>
                   `).join('')}
@@ -6112,6 +6305,39 @@
       throw new Error('Hindi maabot ang manage-users Edge Function. I-deploy muna ito sa Supabase at tiyaking tama ang project URL.');
     }
 
+    // Lets any signed-in admin change their own password
+    function openChangePasswordModal() {
+      const field = 'w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900';
+      openModal('Change My Password', `
+        <form id="change-pass-form" onsubmit="handleChangePassword(event)" class="space-y-4">
+          <div>
+            <label for="cp-pass" class="block text-xs font-bold text-slate-700 mb-1">New Password *</label>
+            <input id="cp-pass" type="password" required minlength="8" autocomplete="new-password" placeholder="Min. 8 characters" class="${field}" />
+          </div>
+          <div>
+            <label for="cp-pass2" class="block text-xs font-bold text-slate-700 mb-1">Confirm New Password *</label>
+            <input id="cp-pass2" type="password" required autocomplete="new-password" placeholder="Repeat new password" class="${field}" />
+          </div>
+        </form>`, `
+        <button type="submit" form="change-pass-form" class="px-4 py-2 rounded-lg text-xs font-bold text-white hover:opacity-90" style="background-color:${THEME_COLORS.org}">Save Password</button>
+        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">Cancel</button>`);
+    }
+
+    async function handleChangePassword(e) {
+      e.preventDefault();
+      const pass = document.getElementById('cp-pass').value;
+      if (pass.length < 8) { showToast('Password must be at least 8 characters.', 'alert'); return; }
+      if (pass !== document.getElementById('cp-pass2').value) { showToast('Passwords do not match.', 'alert'); return; }
+      try {
+        const { error } = await _supabase.auth.updateUser({ password: pass });
+        if (error) throw error;
+        closeModal();
+        showToast('Your password was changed.');
+      } catch (err) {
+        showToast(err.message || 'Could not change your password.', 'alert');
+      }
+    }
+
     function renderUserRow(u) {
       const roleBadge = u.isAdmin
         ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold text-white" style="background-color:${THEME_COLORS.org}">${escapeHtml(u.role || 'admin')}</span>`
@@ -6132,7 +6358,7 @@
             <div class="text-[10px] text-slate-500">${escapeHtml(u.name || '')}${u.createdAt ? ` &bull; joined ${escapeHtml(u.createdAt.slice(0,10))}` : ''}</div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="openEditUserModal('${escapeHtml(u.id)}', '${escapeHtml(u.email)}', '${escapeHtml(u.name || '')}', '${escapeHtml(u.role || '')}', ${u.isAdmin})"
+            <button type="button" onclick="openEditUserModal('${escapeHtml(u.id)}')"
               class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-[11px] font-semibold hover:bg-slate-100">Edit</button>
             ${!u.confirmed ? `<button type="button" onclick="confirmPortalUserEmail('${escapeHtml(u.id)}', '${escapeHtml(u.email)}')" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-semibold hover:bg-amber-200">Confirm Email</button>` : ''}
             ${!u.isAdmin
@@ -6154,7 +6380,11 @@
       }
     }
 
-    function openEditUserModal(userId, email, name, role, isAdmin) {
+    function openEditUserModal(userId) {
+      const user = (state.portalUsers || []).find(u => u.id === userId);
+      if (!user) return;
+      const { email, name = '', role = '', isAdmin } = user;
+      const isSelf = Boolean(_sbSession && userId === _sbSession.user.id);
       const bodyHtml = `
         <form id="edit-user-form" onsubmit="handleUpdateUser(event, '${escapeHtml(userId)}')" class="space-y-4">
           <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-600 break-all">
@@ -6167,7 +6397,7 @@
           </div>
           <div>
             <label for="eu-role" class="block text-xs font-bold text-slate-700 mb-1">Admin Role</label>
-            <select id="eu-role" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-slate-900">
+            <select id="eu-role" ${isSelf ? 'disabled title="You cannot change your own role"' : ''} class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-slate-900">
               <option value="" ${!isAdmin ? 'selected' : ''}>No admin access (regular user)</option>
               <option value="editor" ${role === 'editor' ? 'selected' : ''}>Editor</option>
               <option value="super_admin" ${role === 'super_admin' ? 'selected' : ''}>Super Admin</option>
@@ -6223,26 +6453,20 @@
       if (!user) { closeModal(); return; }
 
       try {
-        if (role !== (user.isAdmin ? user.role : '')) {
+        const isSelf = _sbSession && userId === _sbSession.user.id;
+        if (!isSelf && role !== (user.isAdmin ? user.role : '')) {
           await invokeUserManagement({ action: 'set-role', userId, role: role || null });
         }
-
-        // Update password — only works for the currently signed-in user via client SDK
-        // For other users it requires Service Role (admin API not available in browser)
-        if (pass) {
-          const isSelf = _sbSession && userId === _sbSession.user.id;
-          if (isSelf) {
-            const { error: passErr } = await _supabase.auth.updateUser({ password: pass });
-            if (passErr) throw passErr;
-          } else {
-            showToast('Password change for other users requires a deployed Edge Function with service role. Role update was saved.', 'info');
-          }
+        const changes = {};
+        if (name !== (user.name || '')) changes.name = name;
+        if (pass && !isSelf) changes.password = pass;
+        if (Object.keys(changes).length > 0) {
+          await invokeUserManagement({ action: 'update', userId, ...changes });
         }
-
-        user.name    = name;
-        user.role    = role;
-        user.isAdmin = !!role;
-
+        if (pass && isSelf) {
+          const { error: passErr } = await _supabase.auth.updateUser({ password: pass });
+          if (passErr) throw passErr;
+        }
         await loadUsersFromSupabase();
         closeModal();
         renderApp();
@@ -6276,7 +6500,7 @@
 
     async function confirmGrantRole(userId, email) {
       const role = document.getElementById('grant-modal-role')?.value || 'editor';
-      const btn  = document.querySelector('#global-modal button');
+      const btn  = document.querySelector('#modal-footer button');
       if (btn) { btn.disabled = true; btn.textContent = 'Granting…'; }
       try {
         await invokeUserManagement({ action: 'set-role', userId, role });
@@ -6354,24 +6578,11 @@
     async function handleDeleteUser(userId, email) {
       if (!confirm(`Permanently delete user ${email}? This cannot be undone.`)) return;
       try {
-        // Remove from app_admins first (FK constraint)
-        await _supabase.from('app_admins').delete().eq('user_id', userId);
-
-        // Delete from auth — requires service_role; falls back to soft-remove from local list
-        const { error } = await _supabase.auth.admin
-          ? await _supabase.auth.admin.deleteUser(userId)
-          : { error: null };
-
-        if (error) throw error;
-
-        state.portalUsers = (state.portalUsers || []).filter(u => u.id !== userId);
-        saveState();
-        renderApp();
+        await invokeUserManagement({ action: 'delete', userId });
+        await loadUsersFromSupabase();
         showToast(`User ${email} deleted.`, 'info');
       } catch (err) {
-        showToast(err.message || 'Could not delete user. Use Supabase Dashboard for full removal.', 'alert');
-        // Still reload to reflect any partial changes
-        await loadUsersFromSupabase();
+        showToast(err.message || 'Could not delete user.', 'alert');
       }
     }
 
@@ -6384,7 +6595,7 @@
           .from('feedback_submissions')
           .select('*')
           .order('created_at', { ascending: false })
-          .limit(100);
+          .limit(1000);
         if (error) throw error;
         state.feedbackLog = (data || []).map(r => ({
           id:       r.id,
@@ -6466,19 +6677,13 @@
       }
     }
 
-    async function deleteSubscriber(subId, token) {
+    async function deleteSubscriber(subId) {
       if (!confirm('Unsubscribe this email address?')) return;
       try {
-        // Use the token-based unsubscribe edge function so the DB record is properly updated
-        if (token) {
-          await fetch(`${EDGE_BASE}/manage-subscribers`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON },
-            body: JSON.stringify({ action: 'unsubscribe', token }),
-          });
-        } else if (subId) {
-          await _supabase.from('subscribers').update({ status: 'unsubscribed' }).eq('id', subId);
-        }
+        const { data, error } = await _supabase
+          .from('subscribers').update({ status: 'unsubscribed' }).eq('id', subId).select('id');
+        if (error) throw error;
+        if (!data || data.length === 0) throw new Error('Could not unsubscribe. Sign in again and retry.');
         await loadSubscribersFromSupabase();
         showToast('Subscriber unsubscribed.', 'info');
       } catch (err) {
@@ -6609,6 +6814,7 @@
               .maybeSingle();
             if (adminRow) {
               state.adminSession = true;
+              _adminRole = adminRow.role;
             } else {
               await _supabase.auth.signOut();
               _sbSession = null;
@@ -6621,8 +6827,7 @@
           _supabase.auth.onAuthStateChange((_event, newSession) => {
             _sbSession = newSession;
             if (!newSession && state.adminSession) {
-              state.adminSession = false;
-              saveState();
+              clearAdminData();
               renderApp();
               updateNavAuthState();
             }
